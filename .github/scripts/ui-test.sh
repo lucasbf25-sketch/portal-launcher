@@ -4,52 +4,64 @@ set -x
 mkdir -p shots
 A=app/build/outputs/apk/debug/app-debug.apk
 shot() { sleep "${2:-3}"; adb exec-out screencap -p > "shots/$1.png"; }
+# acha um texto na tela e devolve o centro "x y"
+where() {
+  adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+  adb shell cat /sdcard/ui.xml | tr '>' '\n' | grep -F "text=\"$1\"" | head -1 \
+    | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/' \
+    | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'
+}
 adb install -r "$A"
+adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher || true
 adb shell appops set com.lucas.portal SYSTEM_ALERT_WINDOW allow
 adb shell cmd package set-home-activity com.lucas.portal/.MainActivity
 adb logcat -c
 adb shell input keyevent KEYCODE_HOME
-shot 01_home 8
+shot 01_home 10
 # gaveta (deslizar para cima)
-adb shell input swipe 540 1700 540 500 250
+adb shell input swipe 540 1500 540 400 200
 shot 02_gaveta
-adb shell input tap 540 640
-sleep 1
 adb shell input text "cal"
+P=$(where "Buscar aplicativo…"); [ -n "$P" ] && adb shell input tap $P && sleep 1 && adb shell input text "cal"
 shot 03_busca
-adb shell input keyevent KEYCODE_BACK
+# segurar um app e fixar no dock
 adb shell input keyevent KEYCODE_BACK
 adb shell input keyevent KEYCODE_HOME
 sleep 2
-# fixar app no dock: abre gaveta e segura o primeiro app
-adb shell input swipe 540 1700 540 500 250
+adb shell input swipe 540 1500 540 400 200
 sleep 3
-adb shell input swipe 270 1000 270 1000 900
+P=$(where "Chrome"); [ -n "$P" ] && adb shell input swipe $P $P 900
 shot 04_menu_app 2
+P=$(where "Fixar no dock"); [ -n "$P" ] && adb shell input tap $P
+adb shell input keyevent KEYCODE_HOME
+shot 05_home_dock 3
+# missões
+adb shell input swipe 950 1200 100 1200 200
+sleep 2
+P=$(where "+"); [ -n "$P" ] && adb shell input tap $P
+sleep 2
+adb shell input text "Treinar%sbateria"
+shot 06_nova_missao 2
+P=$(where "CRIAR"); [ -z "$P" ] && P=$(where "Criar"); [ -n "$P" ] && adb shell input tap $P
+shot 07_missoes 2
+adb shell input swipe 100 1200 950 1200 200
+sleep 2
+# ajustes (segurar área vazia) e ligar a tela de bloqueio
+adb shell input swipe 540 1150 540 1150 1200
+shot 08_ajustes
+P=$(where "Tela de bloqueio Portal"); [ -n "$P" ] && set -- $P && adb shell input tap 900 $2
+sleep 2
 adb shell input keyevent KEYCODE_BACK
 adb shell input keyevent KEYCODE_HOME
 sleep 2
-# missões (deslizar para o lado)
-adb shell input swipe 950 1200 100 1200 250
-shot 05_missoes
-adb shell input swipe 100 1200 950 1200 250
-sleep 2
-# ajustes (segurar área vazia)
-adb shell input swipe 540 1150 540 1150 1200
-shot 06_ajustes
-adb shell input keyevent KEYCODE_BACK
-sleep 1
-# tela de bloqueio
-adb shell am start -n com.lucas.portal/.LockActivity
-shot 07_bloqueio 5
-adb shell input swipe 540 1800 540 300 300
-shot 08_desbloqueado
-# bloqueio real: desliga e liga a tela com o serviço
+# bloqueio de verdade: apaga e acende a tela
 adb shell input keyevent KEYCODE_SLEEP
-sleep 3
+sleep 4
 adb shell input keyevent KEYCODE_WAKEUP
-shot 09_tela_ligada 4
+shot 09_bloqueio 4
+adb shell input swipe 540 1800 540 300 300
+shot 10_desbloqueado 3
 adb logcat -d > shots/logcat.txt
-grep -E "FATAL EXCEPTION|AndroidRuntime" -A 25 shots/logcat.txt > shots/crashes.txt || echo "sem crashes" > shots/crashes.txt
-adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" > shots/atividade.txt
+grep -E "FATAL EXCEPTION|AndroidRuntime|ANR in com.lucas" -A 25 shots/logcat.txt > shots/crashes.txt || echo "sem crashes" > shots/crashes.txt
+adb shell dumpsys activity activities | grep -E "topResumedActivity" > shots/atividade.txt
 exit 0

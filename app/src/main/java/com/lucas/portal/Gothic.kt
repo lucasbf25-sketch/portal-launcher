@@ -356,22 +356,20 @@ fun GText(
     )
 }
 
-/** Texto com textura de pedra (relógio e temperatura). */
+/** Texto com textura de pedra (relógio e temperatura): sombra preta separada da textura. */
 @Composable
 fun StoneText(text: String, size: TextUnit, modifier: Modifier = Modifier, family: FontFamily = G.Cinzel, spacing: TextUnit = 0.sp) {
     val g = LocalGothic.current
     val brush = remember(g.texStone) { ShaderBrush(ImageShader(g.texStone, TileMode.Repeated, TileMode.Repeated)) }
-    Text(
-        text = text,
-        modifier = modifier,
-        maxLines = 1,
-        style = TextStyle(
-            brush = brush,
-            fontSize = size,
-            fontFamily = family,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = spacing,
-            shadow = Shadow(Color(0xF0000000), Offset(0f, 5f), 14f),
-        ),
-    )
+    val base = TextStyle(fontSize = size, fontFamily = family, fontWeight = FontWeight.Bold, letterSpacing = spacing)
+    Box(modifier) {
+        // sombra
+        Text(
+            text = text,
+            maxLines = 1,
+            style = base.copy(color = Color(0x99000000), shadow = Shadow(Color.Black, Offset(0f, 6f), 12f)),
+        )
+        // pedra
+        Text(text = text, maxLines = 1, style = base.copy(brush = brush))
+    }
 }

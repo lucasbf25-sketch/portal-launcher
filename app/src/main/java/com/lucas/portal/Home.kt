@@ -103,7 +103,7 @@ fun TopHud(now: LocalDateTime, weather: Weather?, cityLabel: String, onRefreshWe
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(start = FrameSide, end = FrameSide - 6.dp, top = 58.dp),
+            .padding(start = FrameSide + 6.dp, end = FrameSide, top = 84.dp),
         verticalAlignment = Alignment.Top,
     ) {
         Column(
@@ -123,13 +123,13 @@ fun TopHud(now: LocalDateTime, weather: Weather?, cityLabel: String, onRefreshWe
                 .joinToString(" ") { w -> if (w == "de") w else w.replaceFirstChar { it.uppercase() } }
             GText(d, size = 17.sp, color = G.Silver)
             Spacer(Modifier.height(6.dp))
-            StarDivider(width = 128.dp, height = 14.dp)
+            StarDivider(width = 150.dp, height = 20.dp)
         }
         Spacer(Modifier.weight(1f))
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
-                .padding(top = 10.dp)
+                .padding(top = 6.dp)
                 .clickable(noRipple, null) { onRefreshWeather() },
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -140,7 +140,7 @@ fun TopHud(now: LocalDateTime, weather: Weather?, cityLabel: String, onRefreshWe
             Spacer(Modifier.height(4.dp))
             GText(cityLabel, size = 16.sp, color = G.Silver, modifier = Modifier.width(130.dp), align = TextAlign.Center)
             Spacer(Modifier.height(6.dp))
-            StarDivider(width = 118.dp, height = 14.dp)
+            StarDivider(width = 140.dp, height = 20.dp)
         }
     }
 }
@@ -234,7 +234,7 @@ fun MissionsPage(now: LocalDateTime, tasks: List<Task>, onToggle: (Task) -> Unit
     Column(
         Modifier
             .fillMaxSize()
-            .padding(start = FrameSide, end = FrameSide, top = 62.dp, bottom = 14.dp),
+            .padding(start = FrameSide, end = FrameSide, top = 96.dp, bottom = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         GText("MISSÕES DO DIA", size = 24.sp, family = G.Cinzel, weight = FontWeight.Bold, spacing = 2.sp)
@@ -520,7 +520,7 @@ fun AppDrawer(
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color(0xF20A0909))
+            .background(G.Ink)
             .clickable(noRipple, null) { },
     ) {
         Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars).padding(horizontal = 6.dp, vertical = 4.dp)) {
@@ -529,7 +529,7 @@ fun AppDrawer(
                 Modifier
                     .fillMaxSize()
                     .imePadding()
-                    .padding(start = FrameSide, end = FrameSide, top = 70.dp, bottom = 26.dp),
+                    .padding(start = FrameSide, end = FrameSide, top = 104.dp, bottom = 26.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -633,11 +633,10 @@ private fun GothicDialog(onDismiss: () -> Unit, content: @Composable () -> Unit)
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .padding(6.dp)
                     .gothicPanel(g, variant = 2, corner = 16.dp)
                     .padding(horizontal = 24.dp, vertical = 26.dp),
             ) { content() }
-            OrnateCorners(34.dp)
+            OrnateCorners(44.dp)
         }
     }
 }
