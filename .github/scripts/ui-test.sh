@@ -16,6 +16,10 @@ adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher || true
 adb shell appops set com.lucas.portal SYSTEM_ALERT_WINDOW allow
 adb shell pm grant com.lucas.portal android.permission.RECORD_AUDIO
 adb shell appops set com.lucas.portal GET_USAGE_STATS allow
+adb shell pm grant com.lucas.portal android.permission.ACCESS_COARSE_LOCATION
+adb emu geo fix -51.0069 -29.6383 || true
+sleep 2
+adb emu geo fix -51.0069 -29.6383 || true
 adb shell cmd package set-home-activity com.lucas.portal/.MainActivity
 adb logcat -c
 (adb logcat -v time > shots/logcat_live.txt 2>&1 &)
