@@ -47,7 +47,7 @@
         <!-- Tela de bloqueio Portal (aparece por cima do bloqueio do sistema) -->
         <activity
             android:name=".LockActivity"
-            android:exported="false"
+            android:exported="true"
             android:launchMode="singleInstance"
             android:taskAffinity="com.lucas.portal.lock"
             android:excludeFromRecents="true"
