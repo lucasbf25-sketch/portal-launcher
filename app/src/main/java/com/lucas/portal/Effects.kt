@@ -20,7 +20,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -141,50 +143,119 @@ fun Embers(heat: Float) {
     }
 }
 
-/** Labaredas na parte de baixo da tela (aparecem com a música). */
+/**
+ * Fogo de verdade: um ruído fluido que sobe com o tempo é recortado em
+ * labaredas pela altura (a mesma técnica dos shaders de fogo), calculado
+ * numa imagem pequena e ampliada com suavização.
+ */
+private object FireSim {
+    const val W = 64
+    const val H = 72
+
+    private val palette = IntArray(256).also { pal ->
+        val stops = listOf(
+            0f to intArrayOf(0, 0, 0, 0),
+            0.2f to intArrayOf(60, 2, 6, 0),
+            0.34f to intArrayOf(110, 6, 12, 110),
+            0.5f to intArrayOf(165, 12, 20, 185),
+            0.64f to intArrayOf(211, 22, 31, 215),
+            0.78f to intArrayOf(245, 70, 26, 235),
+            0.9f to intArrayOf(255, 140, 50, 245),
+            1f to intArrayOf(255, 215, 140, 255),
+        )
+        for (i in 0..255) {
+            val x = i / 255f
+            var k = 0
+            while (k < stops.size - 2 && stops[k + 1].first < x) k++
+            val (a0, c0) = stops[k]
+            val (a1, c1) = stops[k + 1]
+            val f = ((x - a0) / (a1 - a0)).coerceIn(0f, 1f)
+            val c = IntArray(4) { j -> (c0[j] + (c1[j] - c0[j]) * f).toInt() }
+            pal[i] = (c[3] shl 24) or (c[0] shl 16) or (c[1] shl 8) or c[2]
+        }
+    }
+
+    private fun fr(x: Float) = x - kotlin.math.floor(x)
+    private fun h(a: Float, b: Float) = fr(sin(a * 127.1f + b * 311.7f) * 43758.547f)
+    private fun nz(x: Float, y: Float): Float {
+        val xi = kotlin.math.floor(x)
+        val yi = kotlin.math.floor(y)
+        val xf = x - xi
+        val yf = y - yi
+        val u = xf * xf * (3 - 2 * xf)
+        val v = yf * yf * (3 - 2 * yf)
+        return (h(xi, yi) * (1 - u) + h(xi + 1, yi) * u) * (1 - v) + (h(xi, yi + 1) * (1 - u) + h(xi + 1, yi + 1) * u) * v
+    }
+    private fun fbm(x: Float, y: Float) =
+        nz(x, y) * 0.5f + nz(x * 2.03f, y * 2.03f) * 0.25f + nz(x * 4.01f, y * 4.01f) * 0.125f + nz(x * 8.1f, y * 8.1f) * 0.0625f
+
+    fun render(out: IntArray, t: Float, lv: Float) {
+        for (j in 0 until H) {
+            val v = 1f - j / (H - 1f) // 0 = base, 1 = topo
+            for (i in 0 until W) {
+                val u = i / (W - 1f)
+                // o ruído sobe com o tempo; um segundo ruído torce as chamas para os lados
+                val warp = fbm(u * 3.5f + t * 0.15f, v * 1.4f - t * 0.8f) - 0.5f
+                val n = fbm(u * 7f + warp * 2.2f, v * 2.1f - t * 1.9f)
+                val src = 0.55f + 0.45f * nz(u * 5f + t * 0.35f, t * 0.2f) // focos mais fortes andando pela base
+                var heat = (1.0f - v * (1.75f - src * 0.75f)) * lv + (n - 0.5f) * 1.9f * lv
+                heat -= maxOf(0f, v - 0.6f) * 0.9f // pontas afinando
+                heat = heat.coerceIn(0f, 0.92f)
+                out[j * W + i] = palette[(heat * 255).toInt()]
+            }
+        }
+    }
+}
+
+/** Labaredas subindo da parte de baixo da tela enquanto houver música tocando. */
 @Composable
 fun Fire(on: Boolean) {
     if (!LocalEffects.current) return
-    val level by animateFloatAsState(if (on) 1f else 0f, tween(if (on) 900 else 1400), label = "fire")
+    val level by animateFloatAsState(if (on) 1f else 0f, tween(if (on) 1200 else 1800), label = "fire")
     if (level <= 0.01f) return
-    val clock = rememberClock()
-    Canvas(Modifier.fillMaxSize()) {
-        val t = clock.value
-        val w = size.width
-        val base = size.height
-        val maxH = size.height * 0.26f * level
-        drawRect(
-            Brush.verticalGradient(
-                listOf(Color.Transparent, Color(0xFF8E0C12).copy(alpha = 0.3f * level), Color(0xFFE63C14).copy(alpha = 0.35f * level)),
-                startY = base - maxH * 1.3f,
-                endY = base,
-            ),
-            topLeft = Offset(0f, base - maxH * 1.3f),
-            size = androidx.compose.ui.geometry.Size(w, maxH * 1.3f),
-            blendMode = BlendMode.Plus,
-        )
-        val p = Path()
-        listOf(
-            Triple(14, 1.0f, listOf(Color(0x8C960C14), Color(0x59D3161F), Color.Transparent)),
-            Triple(18, 0.6f, listOf(Color(0x8CFFAA50), Color(0x73FF641A), Color(0x4DD3161F), Color.Transparent)),
-        ).forEachIndexed { layer, (n, hk, colors) ->
-            val tw = w / n * 1.9f
-            // um degradê por camada (do chão até a altura máxima), reaproveitado por todas as línguas
-            val brush = Brush.verticalGradient(colors, startY = base, endY = base - maxH * hk)
-            for (i in 0 until n) {
-                val k = i + layer * 50
-                val noise = 0.5f * sin(t * (2.6f + hash(k, 1)) + k * 1.7f) + 0.5f * sin(t * (4.9f + hash(k, 2) * 2f) + k * 0.9f)
-                val fh = maxH * hk * (0.45f + 0.55f * abs(noise))
-                val cx = (i + 0.5f) / n * w + sin(t * 1.3f + k) * tw * 0.12f
-                val sway = sin(t * 4.2f + k * 2.1f) * tw * 0.35f
-                p.reset()
-                p.moveTo(cx - tw / 2, base)
-                p.quadraticBezierTo(cx - tw * 0.55f, base - fh * 0.55f, cx + sway, base - fh)
-                p.quadraticBezierTo(cx + tw * 0.55f, base - fh * 0.55f, cx + tw / 2, base)
-                p.close()
-                drawPath(p, brush, alpha = level, blendMode = BlendMode.Plus)
+    val levelNow = rememberUpdatedState(level)
+    val bmp = remember { android.graphics.Bitmap.createBitmap(FireSim.W, FireSim.H, android.graphics.Bitmap.Config.ARGB_8888) }
+    val image = remember { bmp.asImageBitmap() }
+    val pixels = remember { IntArray(FireSim.W * FireSim.H) }
+    val frame = remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) {
+        // anda junto com os quadros da tela: para sozinho quando o launcher não está visível
+        val start = withFrameNanos { it }
+        var last = 0L
+        while (true) {
+            withFrameNanos { now ->
+                if (now - last >= 33_000_000L) {
+                    last = now
+                    FireSim.render(pixels, (now - start) / 1_000_000_000f, levelNow.value)
+                    bmp.setPixels(pixels, 0, FireSim.W, 0, 0, FireSim.W, FireSim.H)
+                    frame.intValue++
+                }
             }
         }
+    }
+    Canvas(Modifier.fillMaxSize()) {
+        frame.intValue // redesenha a cada quadro novo do fogo
+        val w = size.width
+        val fh = size.height * 0.42f
+        val y0 = size.height - fh
+        val src = IntSize(FireSim.W, FireSim.H)
+        // brilho difuso atrás (maior e somado)
+        drawImage(
+            image, IntOffset.Zero, src,
+            dstOffset = IntOffset((-w * 0.06f).toInt(), (y0 - fh * 0.1f).toInt()),
+            dstSize = IntSize((w * 1.12f).toInt(), (fh * 1.12f).toInt()),
+            alpha = 0.3f * level,
+            blendMode = BlendMode.Plus,
+            filterQuality = FilterQuality.Medium,
+        )
+        // chamas
+        drawImage(
+            image, IntOffset.Zero, src,
+            dstOffset = IntOffset((-w * 0.01f).toInt(), y0.toInt()),
+            dstSize = IntSize((w * 1.02f).toInt(), fh.toInt() + 2),
+            alpha = 0.9f,
+            filterQuality = FilterQuality.Medium,
+        )
     }
 }
 

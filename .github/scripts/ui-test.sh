@@ -61,6 +61,20 @@ adb shell input keyevent KEYCODE_WAKEUP
 shot 09_bloqueio 4
 adb shell input swipe 540 1800 540 300 300
 shot 10_desbloqueado 3
+# fogo: toca um áudio de teste e volta para a tela inicial
+python3 -c "
+import wave,struct,math
+w=wave.open('tom.wav','w');w.setnchannels(1);w.setsampwidth(2);w.setframerate(22050)
+w.writeframes(b''.join(struct.pack('<h',int(3000*math.sin(i*2*math.pi*220/22050))) for i in range(22050*60)));w.close()"
+adb push tom.wav /sdcard/Music/tom.wav
+adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Music/tom.wav
+sleep 2
+adb shell am start -a android.intent.action.VIEW -d file:///sdcard/Music/tom.wav -t audio/wav
+sleep 6
+shot 11_player 1
+adb shell input keyevent KEYCODE_HOME
+shot 12_fogo 4
+adb shell dumpsys audio | grep -iE "isMusicActive|player piid.*state:started" | head -5 > shots/audio.txt
 adb logcat -d > shots/logcat.txt
 grep -E "FATAL EXCEPTION|AndroidRuntime|ANR in com.lucas" -A 25 shots/logcat.txt > shots/crashes.txt || echo "sem crashes" > shots/crashes.txt
 adb shell dumpsys activity activities | grep -E "topResumedActivity" > shots/atividade.txt
