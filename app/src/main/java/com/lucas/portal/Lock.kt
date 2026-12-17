@@ -354,11 +354,11 @@ fun LockScreen(prefs: Prefs, onUnlock: () -> Unit, onPhone: () -> Unit, onCamera
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Image(slash, null, Modifier.size(20.dp), filterQuality = FilterQuality.High)
-                            Spacer(Modifier.width(8.dp))
-                            GText("Deslize para desbloquear", size = 18.sp)
-                            Spacer(Modifier.width(8.dp))
-                            Image(slash, null, Modifier.size(20.dp), filterQuality = FilterQuality.High)
+                            Image(slash, null, Modifier.size(15.dp), filterQuality = FilterQuality.High)
+                            Spacer(Modifier.width(5.dp))
+                            GText("Deslize para desbloquear", size = 16.sp)
+                            Spacer(Modifier.width(5.dp))
+                            Image(slash, null, Modifier.size(15.dp), filterQuality = FilterQuality.High)
                         }
                         RoundAction(camera, "Câmera", onCamera)
                     }

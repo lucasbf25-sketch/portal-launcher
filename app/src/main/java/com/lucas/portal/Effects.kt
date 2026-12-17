@@ -105,7 +105,7 @@ fun Fire(on: Boolean) {
         // brilho geral no chão
         drawRect(
             Brush.verticalGradient(
-                listOf(Color.Transparent, Color(0xFF8E0C12).copy(alpha = 0.45f * level), Color(0xFFFF4A1A).copy(alpha = 0.55f * level)),
+                listOf(Color.Transparent, Color(0xFF8E0C12).copy(alpha = 0.3f * level), Color(0xFFE63C14).copy(alpha = 0.35f * level)),
                 startY = base - maxH * 1.3f,
                 endY = base,
             ),
@@ -115,8 +115,8 @@ fun Fire(on: Boolean) {
         )
         // duas camadas de línguas de fogo: trás (vermelha, alta) e frente (laranja, baixa)
         listOf(
-            Triple(16, 1.0f, listOf(Color(0xCCB0101A), Color(0x99D3161F), Color.Transparent)),
-            Triple(24, 0.62f, listOf(Color(0xFFFFD27A), Color(0xDDFF7A1A), Color(0x88D3161F), Color.Transparent)),
+            Triple(14, 1.0f, listOf(Color(0x8C960C14), Color(0x59D3161F), Color.Transparent)),
+            Triple(18, 0.6f, listOf(Color(0x8CFFAA50), Color(0x73FF641A), Color(0x4DD3161F), Color.Transparent)),
         ).forEachIndexed { layer, (n, hk, colors) ->
             val tw = w / n * 1.9f
             for (i in 0 until n) {
