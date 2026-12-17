@@ -112,6 +112,10 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("lock", false)
         set(v) = sp.edit().putBoolean("lock", v).apply()
 
+    var effects: Boolean
+        get() = sp.getBoolean("fx", true)
+        set(v) = sp.edit().putBoolean("fx", v).apply()
+
     var monoIcons: Boolean
         get() = sp.getBoolean("mono", false)
         set(v) = sp.edit().putBoolean("mono", v).apply()

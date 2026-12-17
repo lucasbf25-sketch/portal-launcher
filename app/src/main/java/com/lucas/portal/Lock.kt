@@ -183,7 +183,7 @@ class LockActivity : ComponentActivity() {
         )
         val prefs = Prefs(this)
         setContent {
-            CompositionLocalProvider(LocalGothic provides rememberGothicImages()) {
+            CompositionLocalProvider(LocalGothic provides rememberGothicImages(), LocalEffects provides prefs.effects) {
                 BackHandler { /* voltar não sai da tela de bloqueio */ }
                 LockScreen(
                     prefs = prefs,
@@ -278,6 +278,7 @@ fun LockScreen(prefs: Prefs, onUnlock: () -> Unit, onPhone: () -> Unit, onCamera
             },
     ) {
         GothicBackground(wallpaper, prefs.dim)
+        Embers(heat = 0.25f)
         // fumaça vermelha
         Image(
             smoke, null,
@@ -305,7 +306,8 @@ fun LockScreen(prefs: Prefs, onUnlock: () -> Unit, onPhone: () -> Unit, onCamera
                 Modifier
                     .align(Alignment.TopCenter)
                     .fillMaxWidth(0.36f)
-                    .fillMaxHeight(0.78f),
+                    .fillMaxHeight(0.78f)
+                    .sway(7),
                 contentScale = ContentScale.FillBounds,
                 filterQuality = FilterQuality.High,
                 alpha = 0.92f,
@@ -334,6 +336,7 @@ fun LockScreen(prefs: Prefs, onUnlock: () -> Unit, onPhone: () -> Unit, onCamera
                     StarDivider(width = 230.dp, height = 18.dp)
 
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        HeartGlow()
                         Image(
                             skull, null,
                             Modifier.fillMaxWidth(0.74f).aspectRatio(skull.width / skull.height.toFloat()),

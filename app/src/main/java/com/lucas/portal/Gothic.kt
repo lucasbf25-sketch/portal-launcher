@@ -3,6 +3,7 @@
 package com.lucas.portal
 
 import android.graphics.Bitmap
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -212,7 +214,19 @@ fun GothicFrame(modifier: Modifier = Modifier) {
             Seg(535, 650, true),
             Seg(650, img.height, false),
         )
-        drawSliced(img, whole(img.width), rows, size.width / img.width)
+        // escala pela largura, mas nunca maior do que cabe na altura: a moldura sempre aparece inteira
+        val fixed = rows.filter { !it.stretch }.sumOf { it.len }
+        val scale = minOf(size.width / img.width, size.height * 0.8f / fixed)
+        // colunas: cantos e cruz fixos, só as linhas retas esticam
+        val w = img.width
+        val cols = listOf(
+            Seg(0, 80, false),
+            Seg(80, 135, true),
+            Seg(135, 300, false),
+            Seg(300, w - 80, true),
+            Seg(w - 80, w, false),
+        )
+        drawSliced(img, cols, rows, scale)
     }
 }
 
@@ -371,5 +385,20 @@ fun StoneText(text: String, size: TextUnit, modifier: Modifier = Modifier, famil
         )
         // pedra
         Text(text = text, maxLines = 1, style = base.copy(brush = brush))
+        // brilho que passa de vez em quando
+        if (LocalEffects.current) {
+            val p by androidx.compose.animation.core.rememberInfiniteTransition(label = "glint").animateFloat(
+                0f, 1f,
+                androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(7000, easing = androidx.compose.animation.core.LinearEasing)),
+                label = "g",
+            )
+            val x = -400f + p * 2400f
+            val glint = Brush.linearGradient(
+                listOf(Color.Transparent, Color(0x99FFF6E6), Color.Transparent),
+                start = Offset(x, 0f),
+                end = Offset(x + 110f, 160f),
+            )
+            Text(text = text, maxLines = 1, style = base.copy(brush = glint))
+        }
     }
 }

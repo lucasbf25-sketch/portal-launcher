@@ -34,7 +34,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.rememberScrollState
@@ -574,8 +574,8 @@ fun AppDrawer(
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                     contentPadding = PaddingValues(bottom = 16.dp),
                 ) {
-                    items(filtered, key = { it.key }) { app ->
-                        Box(contentAlignment = Alignment.TopCenter) {
+                    itemsIndexed(filtered, key = { _, a -> a.key }) { index, app ->
+                        Box(Modifier.appear(index), contentAlignment = Alignment.TopCenter) {
                             AppSlot(
                                 app,
                                 monoIcons,
@@ -700,6 +700,8 @@ fun SettingsDialog(
     monoIcons: Boolean,
     cityLabel: String,
     musicAccess: Boolean,
+    effects: Boolean,
+    onEffects: (Boolean) -> Unit,
     lockEnabled: Boolean,
     onLock: (Boolean) -> Unit,
     onPickWallpaper: () -> Unit,
@@ -746,6 +748,24 @@ fun SettingsDialog(
                 Switch(
                     checked = monoIcons,
                     onCheckedChange = onMono,
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = G.Silver,
+                        checkedTrackColor = G.Red,
+                        uncheckedThumbColor = G.SilverDim,
+                        uncheckedTrackColor = Color(0xFF1C1A1A),
+                        uncheckedBorderColor = G.SilverDark,
+                    ),
+                )
+            }
+
+            Row(
+                Modifier.fillMaxWidth().clickable(noRipple, null) { onEffects(!effects) }.padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                GText("Efeitos visuais (brasas, fogo, névoa)", size = 17.sp, maxLines = 2, modifier = Modifier.weight(1f))
+                Switch(
+                    checked = effects,
+                    onCheckedChange = onEffects,
                     colors = SwitchDefaults.colors(
                         checkedThumbColor = G.Silver,
                         checkedTrackColor = G.Red,

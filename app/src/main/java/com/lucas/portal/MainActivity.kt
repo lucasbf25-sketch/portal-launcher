@@ -120,6 +120,9 @@ fun LauncherApp(prefs: Prefs, resumeTick: Int, homeTick: Int, visible: Boolean) 
     var music by remember { mutableStateOf<MusicInfo?>(null) }
     var musicAccess by remember { mutableStateOf(false) }
     var lockEnabled by remember { mutableStateOf(prefs.lockEnabled) }
+    var effects by remember { mutableStateOf(prefs.effects) }
+    var audioActive by remember { mutableStateOf(false) }
+    val smoke = rememberSmoke()
 
     var drawerOpen by remember { mutableStateOf(false) }
     var focusSearch by remember { mutableStateOf(false) }
@@ -187,7 +190,8 @@ fun LauncherApp(prefs: Prefs, resumeTick: Int, homeTick: Int, visible: Boolean) 
     LaunchedEffect(visible, musicAccess) {
         while (visible) {
             music = Music.read(context)
-            delay(1500)
+            audioActive = runCatching { context.getSystemService(android.media.AudioManager::class.java).isMusicActive }.getOrDefault(false)
+            delay(1200)
         }
     }
 
@@ -231,6 +235,9 @@ fun LauncherApp(prefs: Prefs, resumeTick: Int, homeTick: Int, visible: Boolean) 
 
     val pinnedApps: List<AppInfo?> = pins.map { key -> if (key.isBlank()) null else apps.firstOrNull { it.key == key } }
 
+    val playing = music?.playing ?: audioActive
+
+    CompositionLocalProvider(LocalEffects provides effects) {
     MaterialTheme(
         colorScheme = darkColorScheme(
             primary = G.Red,
@@ -242,6 +249,9 @@ fun LauncherApp(prefs: Prefs, resumeTick: Int, homeTick: Int, visible: Boolean) 
     ) {
         Box(Modifier.fillMaxSize()) {
             GothicBackground(wallpaper, dim)
+            Fog(smoke, if (playing) 0.32f else 0.2f)
+            Fire(on = playing)
+            Embers(heat = if (playing) 1f else 0f)
 
             // estandarte vermelho atrás da cruz da moldura
             Image(
@@ -250,7 +260,8 @@ fun LauncherApp(prefs: Prefs, resumeTick: Int, homeTick: Int, visible: Boolean) 
                 Modifier
                     .align(Alignment.TopCenter)
                     .fillMaxWidth(0.30f)
-                    .offset(y = (-10).dp),
+                    .offset(y = (-10).dp)
+                    .sway(),
                 contentScale = ContentScale.FillWidth,
                 filterQuality = FilterQuality.High,
                 alpha = 0.95f,
@@ -338,6 +349,11 @@ fun LauncherApp(prefs: Prefs, resumeTick: Int, homeTick: Int, visible: Boolean) 
                     monoIcons = monoIcons,
                     cityLabel = cityLabel,
                     musicAccess = musicAccess,
+                    effects = effects,
+                    onEffects = {
+                        effects = it
+                        prefs.effects = it
+                    },
                     lockEnabled = lockEnabled,
                     onLock = { on ->
                         lockEnabled = on
@@ -395,5 +411,6 @@ fun LauncherApp(prefs: Prefs, resumeTick: Int, homeTick: Int, visible: Boolean) 
                 )
             }
         }
+    }
     }
 }
