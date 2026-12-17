@@ -4,7 +4,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -23,7 +22,6 @@ data class AppInfo(
     val packageName: String,
     val activityName: String,
     val icon: ImageBitmap?,
-    val pixelIcon: ImageBitmap?,
 ) {
     val key: String get() = "$packageName/$activityName"
     val searchKey: String = normalize(label)
@@ -34,7 +32,6 @@ fun normalize(s: String): String =
 
 object AppRepository {
     private const val ICON_PX = 144
-    private const val PIXEL_PX = 32
 
     suspend fun load(context: Context): List<AppInfo> = withContext(Dispatchers.IO) {
         val pm = context.packageManager
@@ -48,15 +45,11 @@ object AppRepository {
         resolved
             .filter { it.activityInfo.packageName != context.packageName }
             .map { ri ->
-                val label = ri.loadLabel(pm)?.toString() ?: ri.activityInfo.packageName
-                val full: Bitmap? = runCatching { ri.loadIcon(pm).toBitmap(ICON_PX, ICON_PX) }.getOrNull()
-                val small: Bitmap? = full?.let { runCatching { Bitmap.createScaledBitmap(it, PIXEL_PX, PIXEL_PX, true) }.getOrNull() }
                 AppInfo(
-                    label = label,
+                    label = ri.loadLabel(pm).toString(),
                     packageName = ri.activityInfo.packageName,
                     activityName = ri.activityInfo.name,
-                    icon = full?.asImageBitmap(),
-                    pixelIcon = small?.asImageBitmap(),
+                    icon = runCatching { ri.loadIcon(pm).toBitmap(ICON_PX, ICON_PX).asImageBitmap() }.getOrNull(),
                 )
             }
             .distinctBy { it.key }
@@ -98,17 +91,51 @@ data class Task(val id: Long, val text: String, val done: Boolean)
 class Prefs(context: Context) {
     private val sp = context.getSharedPreferences("portal", Context.MODE_PRIVATE)
 
-    var themeId: String
-        get() = sp.getString("theme", "pixel") ?: "pixel"
-        set(v) = sp.edit().putString("theme", v).apply()
-
-    var userName: String
-        get() = sp.getString("name", "") ?: ""
-        set(v) = sp.edit().putString("name", v).apply()
-
+    /** Favoritos: 5 posições fixas no dock ("" = vazio). */
     var favorites: List<String>
-        get() = (sp.getString("favs", "") ?: "").split("|").filter { it.isNotBlank() }
-        set(v) = sp.edit().putString("favs", v.joinToString("|")).apply()
+        get() {
+            val raw = (sp.getString("favs2", null) ?: "|||||").split("|")
+            return List(5) { i -> raw.getOrElse(i) { "" } }
+        }
+        set(v) = sp.edit().putString("favs2", v.joinToString("|")).apply()
+
+    var wallpaperVersion: Int
+        get() = sp.getInt("wall_v", 0)
+        set(v) = sp.edit().putInt("wall_v", v).apply()
+
+    /** 0 = wallpaper pouco escurecido, 1 = quase preto. */
+    var dim: Float
+        get() = sp.getFloat("dim", 0.55f)
+        set(v) = sp.edit().putFloat("dim", v).apply()
+
+    var monoIcons: Boolean
+        get() = sp.getBoolean("mono", false)
+        set(v) = sp.edit().putBoolean("mono", v).apply()
+
+    var cityLabel: String
+        get() = sp.getString("city", "Sapiranga, RS") ?: "Sapiranga, RS"
+        set(v) = sp.edit().putString("city", v).apply()
+
+    var lat: Double
+        get() = sp.getFloat("lat", -29.6383f).toDouble()
+        set(v) = sp.edit().putFloat("lat", v.toFloat()).apply()
+
+    var lon: Double
+        get() = sp.getFloat("lon", -51.0069f).toDouble()
+        set(v) = sp.edit().putFloat("lon", v.toFloat()).apply()
+
+    var cachedWeather: Weather?
+        get() {
+            if (!sp.contains("w_temp")) return null
+            return Weather(sp.getInt("w_temp", 0), sp.getInt("w_code", 0), sp.getBoolean("w_day", true), sp.getLong("w_time", 0L))
+        }
+        set(v) {
+            if (v == null) {
+                sp.edit().remove("w_temp").apply()
+            } else {
+                sp.edit().putInt("w_temp", v.temp).putInt("w_code", v.code).putBoolean("w_day", v.isDay).putLong("w_time", v.time).apply()
+            }
+        }
 
     fun tasks(date: String): List<Task> {
         val raw = sp.getString("tasks_$date", null) ?: return emptyList()
@@ -123,9 +150,7 @@ class Prefs(context: Context) {
 
     fun saveTasks(date: String, tasks: List<Task>) {
         val arr = JSONArray()
-        tasks.forEach { t ->
-            arr.put(JSONObject().put("id", t.id).put("text", t.text).put("done", t.done))
-        }
+        tasks.forEach { t -> arr.put(JSONObject().put("id", t.id).put("text", t.text).put("done", t.done)) }
         sp.edit().putString("tasks_$date", arr.toString()).apply()
     }
 }

@@ -1,12 +1,13 @@
 # Portal Launcher
 
-Tela inicial (launcher) para Android com três temas: **Pixel RPG**, **Rock Neon** e **Cosmic Explorer**.
+Tela inicial gótica para Android: moldura de metal com espinhos, estandarte vermelho, relógio em pedra, clima e player.
 
-- Relógio, data e saudação com curiosidade do dia (toque no texto para trocar)
-- Tarefas do dia com barra de progresso (segure uma tarefa para excluir)
-- Busca de apps e gaveta completa (deslize para cima ou toque na seta)
-- Até 5 apps favoritos no dock (segure um app na gaveta para fixar)
-- Toque no relógio para abrir os alarmes
+- Qualquer wallpaper (Ajustes → Escolher). Ele fica sempre acinzentado e escurecido para manter a identidade.
+- Relógio + data (toque abre os alarmes) e clima da sua cidade (toque atualiza)
+- Dock com 5 encaixes: segure um app na gaveta e escolha "Fixar no dock"
+- Deslize para cima: Grimório (todos os apps + busca)
+- Deslize para o lado: Missões do dia
+- Player: controla a música tocando; libere o acesso em Ajustes para mostrar o nome
+- Segure a tela inicial para abrir os Ajustes
 
-## Como gerar o APK
-Cada envio para a branch `main` roda o GitHub Actions e publica o `PortalLauncher.apk` na aba **Releases**.
+Fontes Cinzel e EB Garamond sob licença SIL OFL. Clima: Open-Meteo.

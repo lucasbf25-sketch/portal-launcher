@@ -1,0 +1,377 @@
+@file:OptIn(ExperimentalTextApi::class)
+
+package com.lucas.portal
+
+import android.graphics.Bitmap
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.ImageShader
+import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
+
+// =====================================================================
+// IDENTIDADE: cores, fontes e peças visuais
+// =====================================================================
+
+object G {
+    val Silver = Color(0xFFDDD6C9)
+    val SilverDim = Color(0xFF9C968C)
+    val SilverDark = Color(0xFF5E5A55)
+    val Red = Color(0xFFD3161F)
+    val RedDark = Color(0xFF6B0A10)
+    val Ink = Color(0xFF0B0A0A)
+    val Panel = Color(0xFF141212)
+
+    val Cinzel = FontFamily(
+        Font(R.font.cinzel_regular, FontWeight.Normal),
+        Font(R.font.cinzel_bold, FontWeight.Bold),
+    )
+    val Garamond = FontFamily(
+        Font(R.font.garamond_regular, FontWeight.Normal),
+        Font(R.font.garamond_semibold, FontWeight.SemiBold),
+    )
+
+    val TextShadow = Shadow(Color(0xE6000000), Offset(0f, 3f), 8f)
+
+    /** Deixa ícones e imagens em tons de cinza. */
+    fun grayscale(brightness: Float = 1f): ColorFilter {
+        val b = brightness
+        return ColorFilter.colorMatrix(
+            ColorMatrix(
+                floatArrayOf(
+                    0.2126f * b, 0.7152f * b, 0.0722f * b, 0f, 0f,
+                    0.2126f * b, 0.7152f * b, 0.0722f * b, 0f, 0f,
+                    0.2126f * b, 0.7152f * b, 0.0722f * b, 0f, 0f,
+                    0f, 0f, 0f, 1f, 0f,
+                ),
+            ),
+        )
+    }
+}
+
+class GothicImages(
+    val frame: ImageBitmap,
+    val banner: ImageBitmap,
+    val arch: ImageBitmap,
+    val divRedStar: ImageBitmap,
+    val divMetalStar: ImageBitmap,
+    val lineRed: ImageBitmap,
+    val cornerTL: ImageBitmap,
+    val cornerTR: ImageBitmap,
+    val cornerBL: ImageBitmap,
+    val cornerBR: ImageBitmap,
+    val panel: ImageBitmap,
+    val panelRed: ImageBitmap,
+    val panelBig: ImageBitmap,
+    val musicBar: ImageBitmap,
+    val slot: ImageBitmap,
+    val slotRed: ImageBitmap,
+    val skull: ImageBitmap,
+    val texDark: ImageBitmap,
+    val texStone: ImageBitmap,
+)
+
+val LocalGothic = staticCompositionLocalOf<GothicImages> { error("GothicImages não fornecido") }
+
+@Composable
+fun rememberGothicImages(): GothicImages = GothicImages(
+    frame = ImageBitmap.imageResource(R.drawable.g_frame),
+    banner = ImageBitmap.imageResource(R.drawable.g_banner),
+    arch = ImageBitmap.imageResource(R.drawable.g_arch),
+    divRedStar = ImageBitmap.imageResource(R.drawable.g_div_red_star),
+    divMetalStar = ImageBitmap.imageResource(R.drawable.g_div_metal_star),
+    lineRed = ImageBitmap.imageResource(R.drawable.g_line_red),
+    cornerTL = ImageBitmap.imageResource(R.drawable.g_corner_tl),
+    cornerTR = ImageBitmap.imageResource(R.drawable.g_corner_tr),
+    cornerBL = ImageBitmap.imageResource(R.drawable.g_corner_bl),
+    cornerBR = ImageBitmap.imageResource(R.drawable.g_corner_br),
+    panel = ImageBitmap.imageResource(R.drawable.g_panel),
+    panelRed = ImageBitmap.imageResource(R.drawable.g_panel_red),
+    panelBig = ImageBitmap.imageResource(R.drawable.g_panel_big),
+    musicBar = ImageBitmap.imageResource(R.drawable.g_music_bar),
+    slot = ImageBitmap.imageResource(R.drawable.g_slot),
+    slotRed = ImageBitmap.imageResource(R.drawable.g_slot_red),
+    skull = ImageBitmap.imageResource(R.drawable.g_skull),
+    texDark = ImageBitmap.imageResource(R.drawable.g_tex_dark),
+    texStone = ImageBitmap.imageResource(R.drawable.g_tex_stone),
+)
+
+// =====================================================================
+// FATIAMENTO: estica só as partes lisas e mantém os ornamentos intactos
+// =====================================================================
+
+data class Seg(val start: Int, val end: Int, val stretch: Boolean) {
+    val len: Int get() = end - start
+}
+
+private fun edges(segs: List<Seg>, total: Float, scale: Float): IntArray {
+    val fixed = segs.filter { !it.stretch }.sumOf { it.len } * scale
+    val stretchSrc = segs.filter { it.stretch }.sumOf { it.len }.toFloat()
+    val free = (total - fixed).coerceAtLeast(0f)
+    val out = IntArray(segs.size + 1)
+    var acc = 0f
+    segs.forEachIndexed { i, s ->
+        out[i] = acc.roundToInt()
+        acc += if (s.stretch) {
+            if (stretchSrc > 0f) free * s.len / stretchSrc else 0f
+        } else {
+            s.len * scale
+        }
+    }
+    out[segs.size] = acc.roundToInt()
+    return out
+}
+
+fun DrawScope.drawSliced(
+    img: ImageBitmap,
+    cols: List<Seg>,
+    rows: List<Seg>,
+    scale: Float,
+    alpha: Float = 1f,
+) {
+    val xs = edges(cols, size.width, scale)
+    val ys = edges(rows, size.height, scale)
+    rows.forEachIndexed { r, rs ->
+        cols.forEachIndexed { c, cs ->
+            val w = xs[c + 1] - xs[c]
+            val h = ys[r + 1] - ys[r]
+            if (w > 0 && h > 0 && cs.len > 0 && rs.len > 0) {
+                drawImage(
+                    image = img,
+                    srcOffset = IntOffset(cs.start, rs.start),
+                    srcSize = IntSize(cs.len, rs.len),
+                    dstOffset = IntOffset(xs[c], ys[r]),
+                    dstSize = IntSize(w, h),
+                    alpha = alpha,
+                    filterQuality = FilterQuality.High,
+                )
+            }
+        }
+    }
+}
+
+private fun whole(n: Int, stretch: Boolean = true) = listOf(Seg(0, n, stretch))
+
+/** Nove fatias com cantos fixos de [c] pixels da imagem original. */
+private fun nine(img: ImageBitmap, c: Int): Pair<List<Seg>, List<Seg>> =
+    listOf(Seg(0, c, false), Seg(c, img.width - c, true), Seg(img.width - c, img.width, false)) to
+        listOf(Seg(0, c, false), Seg(c, img.height - c, true), Seg(img.height - c, img.height, false))
+
+/** Moldura principal (a mesma dos elementos enviados). */
+@Composable
+fun GothicFrame(modifier: Modifier = Modifier) {
+    val g = LocalGothic.current
+    Canvas(modifier.fillMaxSize()) {
+        val img = g.frame
+        val rows = listOf(
+            Seg(0, 160, false),
+            Seg(160, 335, true),
+            Seg(335, 380, false),
+            Seg(380, 502, true),
+            Seg(502, 535, false),
+            Seg(535, 650, true),
+            Seg(650, img.height, false),
+        )
+        drawSliced(img, whole(img.width), rows, size.width / img.width)
+    }
+}
+
+/** Painel escuro com borda de metal. variant: 0 = normal, 1 = borda vermelha, 2 = grande. */
+fun Modifier.gothicPanel(images: GothicImages, variant: Int = 0, corner: Dp = 14.dp): Modifier = drawBehind {
+    val img = when (variant) {
+        1 -> images.panelRed
+        2 -> images.panelBig
+        else -> images.panel
+    }
+    val c = if (variant == 2) 26 else 30
+    val (cols, rows) = nine(img, c)
+    drawSliced(img, cols, rows, corner.toPx() / c)
+}
+
+/** Barra do player (com os losangos no meio de cima e de baixo). */
+fun Modifier.musicBarBackground(images: GothicImages): Modifier = drawBehind {
+    val img = images.musicBar
+    val cols = listOf(
+        Seg(0, 40, false),
+        Seg(40, 299, true),
+        Seg(299, 331, false),
+        Seg(331, img.width - 40, true),
+        Seg(img.width - 40, img.width, false),
+    )
+    drawSliced(img, cols, whole(img.height), size.height / img.height)
+}
+
+/** Divisor com estrela no centro: vermelho ou metal. */
+@Composable
+fun StarDivider(width: Dp, height: Dp = 16.dp, metal: Boolean = false, modifier: Modifier = Modifier) {
+    val g = LocalGothic.current
+    val img = if (metal) g.divMetalStar else g.divRedStar
+    Canvas(modifier.width(width).height(height)) {
+        val cols = listOf(Seg(0, 102, true), Seg(102, 152, false), Seg(152, img.width, true))
+        drawSliced(img, cols, whole(img.height), size.height / img.height)
+    }
+}
+
+/** Cantos ornamentados por cima de um painel (diálogos). */
+@Composable
+fun BoxScope.OrnateCorners(size: Dp = 34.dp) {
+    val g = LocalGothic.current
+    val m = Modifier.size(size)
+    Image(g.cornerTL, null, m.align(Alignment.TopStart), contentScale = ContentScale.Fit, filterQuality = FilterQuality.High)
+    Image(g.cornerTR, null, m.align(Alignment.TopEnd), contentScale = ContentScale.Fit, filterQuality = FilterQuality.High)
+    Image(g.cornerBL, null, m.align(Alignment.BottomStart), contentScale = ContentScale.Fit, filterQuality = FilterQuality.High)
+    Image(g.cornerBR, null, m.align(Alignment.BottomEnd), contentScale = ContentScale.Fit, filterQuality = FilterQuality.High)
+}
+
+// =====================================================================
+// FUNDO: qualquer wallpaper, sempre acinzentado + textura + vinheta
+// =====================================================================
+
+@Composable
+fun GothicBackground(wallpaper: Bitmap?, dim: Float) {
+    val g = LocalGothic.current
+    val wall = remember(wallpaper) { wallpaper?.asImageBitmap() }
+    Box(Modifier.fillMaxSize()) {
+        if (wall != null) {
+            Image(
+                bitmap = wall,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+                colorFilter = G.grayscale(brightness = 1.05f - dim * 0.85f),
+                filterQuality = FilterQuality.Medium,
+            )
+        } else {
+            Image(
+                bitmap = g.texDark,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.FillBounds,
+                filterQuality = FilterQuality.High,
+            )
+        }
+        Canvas(Modifier.fillMaxSize()) {
+            // textura de pedra escura por cima para manter a identidade
+            drawImage(
+                g.texDark,
+                srcOffset = IntOffset.Zero,
+                srcSize = IntSize(g.texDark.width, g.texDark.height),
+                dstOffset = IntOffset.Zero,
+                dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
+                alpha = if (wall != null) 0.35f else 0f,
+                filterQuality = FilterQuality.High,
+            )
+            // escurece topo e base (relógio e player sempre legíveis)
+            drawRect(
+                Brush.verticalGradient(
+                    0f to Color(0xD9000000),
+                    0.28f to Color(0x55000000),
+                    0.62f to Color(0x22000000),
+                    1f to Color(0xE6000000),
+                ),
+            )
+            // vinheta
+            drawRect(
+                Brush.radialGradient(
+                    0.55f to Color.Transparent,
+                    1f to Color(0xCC000000),
+                    center = center,
+                    radius = size.maxDimension * 0.72f,
+                ),
+            )
+        }
+    }
+}
+
+// =====================================================================
+// TEXTO
+// =====================================================================
+
+@Composable
+fun GText(
+    text: String,
+    modifier: Modifier = Modifier,
+    size: TextUnit = 16.sp,
+    color: Color = G.Silver,
+    family: FontFamily = G.Garamond,
+    weight: FontWeight = FontWeight.Normal,
+    spacing: TextUnit = 0.sp,
+    maxLines: Int = 1,
+    align: TextAlign? = null,
+    decoration: TextDecoration? = null,
+) {
+    Text(
+        text = text,
+        modifier = modifier,
+        color = color,
+        fontSize = size,
+        fontFamily = family,
+        fontWeight = weight,
+        letterSpacing = spacing,
+        maxLines = maxLines,
+        overflow = TextOverflow.Ellipsis,
+        textAlign = align,
+        textDecoration = decoration,
+        style = TextStyle(shadow = G.TextShadow),
+    )
+}
+
+/** Texto com textura de pedra (relógio e temperatura). */
+@Composable
+fun StoneText(text: String, size: TextUnit, modifier: Modifier = Modifier, family: FontFamily = G.Cinzel, spacing: TextUnit = 0.sp) {
+    val g = LocalGothic.current
+    val brush = remember(g.texStone) { ShaderBrush(ImageShader(g.texStone, TileMode.Repeated, TileMode.Repeated)) }
+    Text(
+        text = text,
+        modifier = modifier,
+        maxLines = 1,
+        style = TextStyle(
+            brush = brush,
+            fontSize = size,
+            fontFamily = family,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = spacing,
+            shadow = Shadow(Color(0xF0000000), Offset(0f, 5f), 14f),
+        ),
+    )
+}
