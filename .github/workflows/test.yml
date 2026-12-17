@@ -3,6 +3,9 @@ name: Testar no emulador
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -42,3 +45,11 @@ jobs:
         with:
           name: prints
           path: shots/
+      - name: Salvar prints no branch prints
+        if: always()
+        run: |
+          cd shots
+          git init -q -b prints
+          git config user.name "portal-bot"; git config user.email "bot@users.noreply.github.com"
+          git add -A && git commit -qm "prints $GITHUB_RUN_NUMBER"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" prints
