@@ -238,7 +238,7 @@ fun LockScreen(prefs: Prefs, onUnlock: () -> Unit, onPhone: () -> Unit, onCamera
     val slash = ImageBitmap.imageResource(R.drawable.g_slash)
     val handle = ImageBitmap.imageResource(R.drawable.g_handle)
     val smoke = ImageBitmap.imageResource(R.drawable.g_smoke)
-    val skull = ImageBitmap.imageResource(R.drawable.g_skull_big)
+    val skull = ImageBitmap.imageResource(R.drawable.g_raven)
     val bannerLong = ImageBitmap.imageResource(R.drawable.g_banner_long)
 
     var wallpaper by remember { mutableStateOf<Bitmap?>(null) }
@@ -355,7 +355,7 @@ fun LockScreen(prefs: Prefs, onUnlock: () -> Unit, onPhone: () -> Unit, onCamera
                         HeartGlow()
                         Image(
                             skull, null,
-                            Modifier.fillMaxWidth(0.74f).aspectRatio(skull.width / skull.height.toFloat()),
+                            Modifier.fillMaxWidth(0.96f).aspectRatio(skull.width / skull.height.toFloat()),
                             filterQuality = FilterQuality.High,
                         )
                     }
