@@ -11,8 +11,10 @@ android {
         applicationId = "com.lucas.portal"
         minSdk = 26
         targetSdk = 34
-        versionCode = 2
-        versionName = "2.0"
+        // número de versão vem do build do GitHub (ex.: 1.0.36) para dar para saber qual está instalada
+        val run = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
+        versionCode = 100 + run
+        versionName = "1.0.$run"
     }
 
     // Chave fixa: assim cada APK novo instala por cima do antigo, sem desinstalar.

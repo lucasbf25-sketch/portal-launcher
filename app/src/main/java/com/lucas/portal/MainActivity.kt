@@ -145,6 +145,7 @@ fun LauncherApp(prefs: Prefs, resumeTick: Int, homeTick: Int, visible: Boolean) 
     var settingsOpen by remember { mutableStateOf(false) }
     var addTaskOpen by remember { mutableStateOf(false) }
     var weatherOpen by remember { mutableStateOf(false) }
+    var tipsOpen by remember { mutableStateOf(!prefs.tipsShown) }
     var useAccess by remember { mutableStateOf(false) }
     var dayUse by remember { mutableStateOf<DayUse?>(null) }
     var screenLimit by remember { mutableIntStateOf(prefs.screenLimitMin) }
@@ -456,6 +457,10 @@ fun LauncherApp(prefs: Prefs, resumeTick: Int, homeTick: Int, visible: Boolean) 
                             micAsk.launch(android.Manifest.permission.RECORD_AUDIO)
                         }
                     },
+                    onTips = {
+                        settingsOpen = false
+                        tipsOpen = true
+                    },
                     onTheme = {
                         G.theme = it
                         prefs.themeId = it.id
@@ -494,6 +499,13 @@ fun LauncherApp(prefs: Prefs, resumeTick: Int, homeTick: Int, visible: Boolean) 
                     onCity = { setCity(it) },
                     onClose = { settingsOpen = false },
                 )
+            }
+
+            if (tipsOpen) {
+                TipsDialog(onClose = {
+                    tipsOpen = false
+                    prefs.tipsShown = true
+                })
             }
 
             if (weatherOpen) {

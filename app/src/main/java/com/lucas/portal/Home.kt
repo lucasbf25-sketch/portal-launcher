@@ -138,7 +138,8 @@ fun TopHud(now: LocalDateTime, weather: Weather?, cityLabel: String, onRefreshWe
                 GText(if (weather != null) "${weather.temp}°C" else "--°C", size = 27.sp, family = G.Garamond)
             }
             Spacer(Modifier.height(4.dp))
-            GText(cityLabel, size = 16.sp, color = G.Silver, modifier = Modifier.width(130.dp), align = TextAlign.Center)
+            GText("$cityLabel ▾", size = 16.sp, color = G.Silver, modifier = Modifier.width(140.dp), align = TextAlign.Center)
+            GText("toque para mudar", size = 11.sp, color = G.SilverDark)
             Spacer(Modifier.height(6.dp))
             StarDivider(width = 140.dp, height = 20.dp)
         }
@@ -677,6 +678,40 @@ fun GothicButton(label: String, modifier: Modifier = Modifier, red: Boolean = fa
     }
 }
 
+/** Tela "Como usar": aparece na primeira vez e pelos ajustes. */
+@Composable
+fun TipsDialog(onClose: () -> Unit) {
+    val tips = listOf(
+        "Deslize para cima" to "abre o Grimório: todos os apps e a busca",
+        "Deslize para os lados" to "Missões do dia e Almas consumidas",
+        "⚙ ao lado das bolinhas" to "Ajustes: tema de cor, wallpaper, efeitos, bloqueio",
+        "Toque na temperatura" to "muda a cidade ou usa sua localização",
+        "Segure um app" to "fixa no dock, informações ou desinstalar",
+        "Toque no relógio" to "abre os alarmes",
+        "Player" to "voltar, tocar e passar música, até no bloqueio",
+    )
+    GothicDialog(onClose) {
+        Column(Modifier.verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+            GText("COMO USAR", size = 20.sp, family = G.Cinzel, weight = FontWeight.Bold, spacing = 2.sp)
+            Spacer(Modifier.height(6.dp))
+            StarDivider(width = 160.dp, height = 14.dp)
+            Spacer(Modifier.height(12.dp))
+            tips.forEach { (a, b) ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.Top) {
+                    Box(Modifier.padding(top = 7.dp).size(8.dp).rotate(45f).background(G.Red))
+                    Spacer(Modifier.width(12.dp))
+                    Column {
+                        GText(a, size = 16.sp, weight = FontWeight.SemiBold)
+                        GText(b, size = 14.sp, color = G.SilverDim, maxLines = 2)
+                    }
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            GothicButton("Entendi", Modifier.fillMaxWidth(), red = true, onClick = onClose)
+        }
+    }
+}
+
 @Composable
 fun WeatherDialog(
     weather: Weather?,
@@ -772,6 +807,7 @@ fun SettingsDialog(
     cityLabel: String,
     musicAccess: Boolean,
     onTheme: (PortalTheme) -> Unit,
+    onTips: () -> Unit,
     effects: Boolean,
     onEffects: (Boolean) -> Unit,
     fireReactive: Boolean,
@@ -938,7 +974,12 @@ fun SettingsDialog(
             Spacer(Modifier.height(10.dp))
             GothicButton("Fechar", Modifier.fillMaxWidth(), red = true, onClick = onClose)
             Spacer(Modifier.height(10.dp))
-            GText("Portal Launcher 2.0 · segure a tela inicial para abrir os ajustes", size = 12.sp, color = G.SilverDark, maxLines = 2, align = TextAlign.Center)
+            val version = remember {
+                runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "?"
+            }
+            GothicButton("Como usar", Modifier.fillMaxWidth(), onClick = onTips)
+            Spacer(Modifier.height(10.dp))
+            GText("Portal Launcher versão $version", size = 13.sp, color = G.SilverDim, maxLines = 1, align = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         }
     }
 }

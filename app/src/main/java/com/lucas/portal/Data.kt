@@ -136,6 +136,10 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("loc_asked", false)
         set(v) = sp.edit().putBoolean("loc_asked", v).apply()
 
+    var tipsShown: Boolean
+        get() = sp.getBoolean("tips_shown", false)
+        set(v) = sp.edit().putBoolean("tips_shown", v).apply()
+
     var monoIcons: Boolean
         get() = sp.getBoolean("mono", false)
         set(v) = sp.edit().putBoolean("mono", v).apply()
