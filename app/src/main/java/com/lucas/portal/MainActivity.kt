@@ -145,7 +145,10 @@ fun LauncherApp(prefs: Prefs, resumeTick: Int, homeTick: Int, visible: Boolean) 
     var settingsOpen by remember { mutableStateOf(false) }
     var addTaskOpen by remember { mutableStateOf(false) }
     var weatherOpen by remember { mutableStateOf(false) }
-    val pager = rememberPagerState(pageCount = { 2 })
+    var useAccess by remember { mutableStateOf(false) }
+    var dayUse by remember { mutableStateOf<DayUse?>(null) }
+    var screenLimit by remember { mutableIntStateOf(prefs.screenLimitMin) }
+    val pager = rememberPagerState(pageCount = { 3 })
 
     // ---------- relógio ----------
     var now by remember { mutableStateOf(LocalDateTime.now()) }
@@ -339,6 +342,23 @@ fun LauncherApp(prefs: Prefs, resumeTick: Int, homeTick: Int, visible: Boolean) 
                                     cur[i] = ""
                                     pins = cur
                                     prefs.favorites = cur
+                                },
+                            )
+                        } else if (page == 2) {
+                            LaunchedEffect(resumeTick, now.minute) {
+                                useAccess = ScreenTime.hasAccess(context)
+                                dayUse = ScreenTime.today(context, apps)
+                            }
+                            SoulsPage(
+                                now = now,
+                                use = dayUse,
+                                hasAccess = useAccess,
+                                limitMin = screenLimit,
+                                onGrant = { ScreenTime.openAccessSettings(context) },
+                                onLimit = {
+                                    val opts = listOf(0, 60, 120, 180, 240, 300)
+                                    screenLimit = opts[(opts.indexOf(screenLimit) + 1) % opts.size]
+                                    prefs.screenLimitMin = screenLimit
                                 },
                             )
                         } else {

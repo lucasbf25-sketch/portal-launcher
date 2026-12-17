@@ -15,6 +15,7 @@ adb install -r "$A"
 adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher || true
 adb shell appops set com.lucas.portal SYSTEM_ALERT_WINDOW allow
 adb shell pm grant com.lucas.portal android.permission.RECORD_AUDIO
+adb shell appops set com.lucas.portal GET_USAGE_STATS allow
 adb shell cmd package set-home-activity com.lucas.portal/.MainActivity
 adb logcat -c
 (adb logcat -v time > shots/logcat_live.txt 2>&1 &)
@@ -46,7 +47,9 @@ adb shell input text "Treinar%sbateria"
 shot 06_nova_missao 2
 P=$(where "CRIAR"); [ -z "$P" ] && P=$(where "Criar"); [ -n "$P" ] && adb shell input tap $P
 shot 07_missoes 2
-adb shell input swipe 100 1200 950 1200 200
+adb shell input swipe 950 1200 100 1200 200
+shot 07b_almas 4
+adb shell input keyevent KEYCODE_HOME
 sleep 2
 # ajustes (segurar área vazia) e ligar a tela de bloqueio
 adb shell input keyevent KEYCODE_HOME

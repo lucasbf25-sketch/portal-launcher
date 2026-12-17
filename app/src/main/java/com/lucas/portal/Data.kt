@@ -124,6 +124,10 @@ class Prefs(context: Context) {
         get() = sp.getString("theme_color", "sangue") ?: "sangue"
         set(v) = sp.edit().putString("theme_color", v).apply()
 
+    var screenLimitMin: Int
+        get() = sp.getInt("screen_limit", 0)
+        set(v) = sp.edit().putInt("screen_limit", v).apply()
+
     var monoIcons: Boolean
         get() = sp.getBoolean("mono", false)
         set(v) = sp.edit().putBoolean("mono", v).apply()
