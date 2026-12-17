@@ -321,9 +321,9 @@ fun LockScreen(prefs: Prefs, onUnlock: () -> Unit, onPhone: () -> Unit, onCamera
                 Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
                     Spacer(Modifier.height(6.dp))
                     Image(lock, "Bloqueado", Modifier.height(30.dp).aspectRatio(lock.width / lock.height.toFloat()), filterQuality = FilterQuality.High)
-                    Spacer(Modifier.height(22.dp))
+                    Spacer(Modifier.height(64.dp))
                     StarDivider(width = 230.dp, height = 18.dp)
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(12.dp))
                     DigitClock(now.format(DateTimeFormatter.ofPattern("HH:mm")), digits, 76.dp)
                     val d = now.format(DateTimeFormatter.ofPattern("EEE, d 'de' MMM", ptBR))
                         .replace(".", "")
