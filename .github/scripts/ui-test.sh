@@ -56,6 +56,9 @@ shot 08_ajustes
 P=$(where "Tela de bloqueio Portal"); [ -n "$P" ] && adb shell input tap $P
 sleep 1
 P=$(where "Fogo reage à música"); [ -n "$P" ] && adb shell input tap $P
+sleep 1
+P=$(where "Veneno"); [ -n "$P" ] && adb shell input tap $P
+shot 08b_tema_veneno 2
 sleep 2
 adb shell input keyevent KEYCODE_BACK
 adb shell input keyevent KEYCODE_HOME
