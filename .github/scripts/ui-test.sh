@@ -78,10 +78,14 @@ adb shell am start -a android.intent.action.VIEW -d file:///sdcard/Music/tom.wav
 shot 11_fogo_com_player 6
 shot 12_fogo 1
 shot 13_fogo 1
-# corvo avermelhando: tela de bloqueio com a música tocando
+# corvo esquentando: abre o bloqueio e toca a música por cima
+adb shell input keyevent KEYCODE_BACK
+sleep 2
 adb shell am start -n com.lucas.portal/.LockActivity
-shot 14_corvo_inicio 2
-shot 15_corvo_20s 20
+sleep 4
+adb shell am start -a android.intent.action.VIEW -d file:///sdcard/Music/tom.wav -t audio/wav
+shot 14_corvo_8s 8
+shot 15_corvo_22s 14
 adb shell dumpsys audio | grep -iE "isMusicActive|player piid.*state:started" | head -5 > shots/audio.txt
 adb logcat -d > shots/logcat.txt
 grep PortalFx shots/logcat.txt | tail -20 > shots/energia.txt
