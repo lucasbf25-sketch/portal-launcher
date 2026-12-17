@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.text.ExperimentalTextApi
@@ -232,7 +233,7 @@ fun GothicFrame(modifier: Modifier = Modifier) {
         // sobe a moldura: a linha de cima fica logo abaixo da barra de status
         // (a ponta da cruz entra na área do status, sem espaço sobrando)
         val raise = 48f * scale
-        androidx.compose.ui.graphics.drawscope.translate(top = -raise) {
+        translate(top = -raise) {
             drawSliced(img, cols, rows, scale, area = androidx.compose.ui.geometry.Size(size.width, size.height + raise))
         }
     }
