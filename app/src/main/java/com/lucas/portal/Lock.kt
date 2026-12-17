@@ -358,8 +358,8 @@ fun LockScreen(prefs: Prefs, onUnlock: () -> Unit, onPhone: () -> Unit, onCamera
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                         HeartGlow()
                         val ravenMod = Modifier.fillMaxWidth(0.96f).aspectRatio(skull.width / skull.height.toFloat())
-                        // com música, o corvo esquenta de cima para baixo (20 s), com uma faixa
-                        // incandescente na frente; quando ela para, esfria de baixo para cima (4 s)
+                        // com música, o corvo esquenta de baixo para cima (20 s), com uma faixa
+                        // incandescente na frente; quando ela para, esfria de cima para baixo (4 s)
                         val heat by androidx.compose.animation.core.animateFloatAsState(
                             if (playing && LocalEffects.current) 1f else 0f,
                             tween(if (playing) 20000 else 4000, easing = LinearEasing),
@@ -433,7 +433,7 @@ private val HotMetal = androidx.compose.ui.graphics.ColorFilter.colorMatrix(
 )
 
 /**
- * Corvo esquentando sem camadas extras (leve até em celular simples):
+ * Corvo esquentando de baixo para cima, sem camadas extras (leve até em celular simples):
  * a parte já quente é desenhada em faixas horizontais da imagem com filtro
  * vermelho, a borda some em degraus e uma faixa laranja marca a frente do calor.
  */
@@ -442,9 +442,10 @@ private fun HeatedRaven(img: ImageBitmap, modifier: Modifier, heat: Float) {
     Canvas(modifier) {
         val iw = img.width
         val ih = img.height
-        fun strip(top: Float, bottom: Float, alpha: Float, filter: androidx.compose.ui.graphics.ColorFilter?) {
-            val a = top.coerceIn(0f, 1f)
-            val b = bottom.coerceIn(0f, 1f)
+        // posições medidas de baixo para cima: 0 = garras, 1 = pontas das asas
+        fun strip(from: Float, to: Float, alpha: Float, filter: androidx.compose.ui.graphics.ColorFilter?) {
+            val a = (1f - to).coerceIn(0f, 1f)
+            val b = (1f - from).coerceIn(0f, 1f)
             if (b <= a || alpha <= 0.01f) return
             val sy0 = (a * ih).toInt()
             val sy1 = (b * ih).toInt().coerceAtLeast(sy0 + 1).coerceAtMost(ih)
@@ -464,7 +465,7 @@ private fun HeatedRaven(img: ImageBitmap, modifier: Modifier, heat: Float) {
         strip(0f, 1f, 1f, null)
         if (heat <= 0.003f) return@Canvas
         val front = heat * 1.2f - 0.1f
-        // parte quente + borda suave em 6 degraus
+        // parte quente (das garras até a frente) + borda suave em 6 degraus
         strip(0f, front - 0.06f, 1f, BloodRed)
         for (k in 0 until 6) {
             val y = front - 0.06f + k * 0.02f
