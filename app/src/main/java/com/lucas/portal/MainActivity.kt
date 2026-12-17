@@ -76,14 +76,20 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        shown = true
+    }
+
     override fun onResume() {
         super.onResume()
-        shown = true
         resumeTick++
     }
 
-    override fun onPause() {
-        super.onPause()
+    // continua acompanhando a música enquanto o launcher estiver visível,
+    // mesmo com um diálogo por cima
+    override fun onStop() {
+        super.onStop()
         shown = false
     }
 

@@ -103,7 +103,7 @@ fun TopHud(now: LocalDateTime, weather: Weather?, cityLabel: String, onRefreshWe
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(start = FrameSide + 6.dp, end = FrameSide, top = 84.dp),
+            .padding(start = FrameSide + 6.dp, end = FrameSide, top = 44.dp),
         verticalAlignment = Alignment.Top,
     ) {
         Column(
@@ -234,7 +234,7 @@ fun MissionsPage(now: LocalDateTime, tasks: List<Task>, onToggle: (Task) -> Unit
     Column(
         Modifier
             .fillMaxSize()
-            .padding(start = FrameSide, end = FrameSide, top = 96.dp, bottom = 14.dp),
+            .padding(start = FrameSide, end = FrameSide, top = 56.dp, bottom = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         GText("MISSÕES DO DIA", size = 24.sp, family = G.Cinzel, weight = FontWeight.Bold, spacing = 2.sp)
@@ -365,10 +365,30 @@ fun BottomHud(pager: PagerState, music: MusicInfo?, playing: Boolean, energy: ()
             }
         }
         Spacer(Modifier.height(12.dp))
-        Row(
-            Modifier
-                .padding(horizontal = FrameSide - 6.dp)
-                .fillMaxWidth()
+        MusicBar(music, playing, energy, onPrev, onPlay, onNext, onTapTitle, Modifier.padding(horizontal = FrameSide - 6.dp))
+        Spacer(Modifier.height(12.dp))
+        StarDivider(width = 300.dp, height = 18.dp)
+        Spacer(Modifier.height(22.dp))
+    }
+}
+
+
+/** Barra do player (tela inicial e tela de bloqueio). */
+@Composable
+fun MusicBar(
+    music: MusicInfo?,
+    playing: Boolean,
+    energy: () -> Float,
+    onPrev: () -> Unit,
+    onPlay: () -> Unit,
+    onNext: () -> Unit,
+    onTapTitle: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val g = LocalGothic.current
+    Row(
+        modifier
+            .fillMaxWidth()
                 .height(50.dp)
                 .musicBarBackground(g)
                 .padding(horizontal = 18.dp),
@@ -390,10 +410,6 @@ fun BottomHud(pager: PagerState, music: MusicInfo?, playing: Boolean, energy: ()
             Spacer(Modifier.width(10.dp))
             PlayerButton(1, false, 22.dp, onNext)
         }
-        Spacer(Modifier.height(12.dp))
-        StarDivider(width = 300.dp, height = 18.dp)
-        Spacer(Modifier.height(22.dp))
-    }
 }
 
 @Composable
@@ -528,7 +544,7 @@ fun AppDrawer(
                 Modifier
                     .fillMaxSize()
                     .imePadding()
-                    .padding(start = FrameSide, end = FrameSide, top = 104.dp, bottom = 26.dp),
+                    .padding(start = FrameSide, end = FrameSide, top = 64.dp, bottom = 26.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

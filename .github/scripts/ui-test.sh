@@ -48,7 +48,9 @@ shot 07_missoes 2
 adb shell input swipe 100 1200 950 1200 200
 sleep 2
 # ajustes (segurar área vazia) e ligar a tela de bloqueio
-adb shell input swipe 540 1150 540 1150 1200
+adb shell input keyevent KEYCODE_HOME
+sleep 2
+adb shell input swipe 540 1000 540 1000 1200
 shot 08_ajustes
 P=$(where "Tela de bloqueio Portal"); [ -n "$P" ] && adb shell input tap $P
 sleep 1
@@ -73,12 +75,9 @@ adb push tom.wav /sdcard/Music/tom.wav
 adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Music/tom.wav
 sleep 2
 adb shell am start -a android.intent.action.VIEW -d file:///sdcard/Music/tom.wav -t audio/wav
-sleep 6
-shot 11_player 1
-adb shell input keyevent KEYCODE_HOME
-shot 12_fogo 4
+shot 11_fogo_com_player 6
+shot 12_fogo 1
 shot 13_fogo 1
-shot 14_fogo 1
 adb shell dumpsys audio | grep -iE "isMusicActive|player piid.*state:started" | head -5 > shots/audio.txt
 adb logcat -d > shots/logcat.txt
 grep PortalFx shots/logcat.txt | tail -20 > shots/energia.txt

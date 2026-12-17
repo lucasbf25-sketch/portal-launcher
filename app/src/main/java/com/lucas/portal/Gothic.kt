@@ -172,9 +172,10 @@ fun DrawScope.drawSliced(
     rows: List<Seg>,
     scale: Float,
     alpha: Float = 1f,
+    area: androidx.compose.ui.geometry.Size = size,
 ) {
-    val xs = edges(cols, size.width, scale)
-    val ys = edges(rows, size.height, scale)
+    val xs = edges(cols, area.width, scale)
+    val ys = edges(rows, area.height, scale)
     rows.forEachIndexed { r, rs ->
         cols.forEachIndexed { c, cs ->
             val w = xs[c + 1] - xs[c]
@@ -228,7 +229,12 @@ fun GothicFrame(modifier: Modifier = Modifier) {
             Seg(300, w - 80, true),
             Seg(w - 80, w, false),
         )
-        drawSliced(img, cols, rows, scale)
+        // sobe a moldura: a linha de cima fica logo abaixo da barra de status
+        // (a ponta da cruz entra na área do status, sem espaço sobrando)
+        val raise = 48f * scale
+        androidx.compose.ui.graphics.drawscope.translate(top = -raise) {
+            drawSliced(img, cols, rows, scale, area = androidx.compose.ui.geometry.Size(size.width, size.height + raise))
+        }
     }
 }
 

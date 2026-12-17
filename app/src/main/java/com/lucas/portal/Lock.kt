@@ -252,6 +252,21 @@ fun LockScreen(prefs: Prefs, onUnlock: () -> Unit, onPhone: () -> Unit, onCamera
         }
     }
 
+    // player: controla a música sem desbloquear
+    var music by remember { mutableStateOf<MusicInfo?>(null) }
+    var audioActive by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            music = Music.read(context)
+            audioActive = runCatching { context.getSystemService(AudioManager::class.java).isMusicActive }.getOrDefault(false)
+            delay(1000)
+        }
+    }
+    val playing = music?.playing ?: audioActive
+    val reactive = prefs.fireReactive && prefs.effects &&
+        ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED
+    val energy = remember { androidx.compose.runtime.mutableFloatStateOf(-1f) }
+
     // arrastar para cima: o conteúdo acompanha o dedo
     val drag = remember { Animatable(0f) }
     val pulse by rememberInfiniteTransition(label = "p").animateFloat(
@@ -278,7 +293,8 @@ fun LockScreen(prefs: Prefs, onUnlock: () -> Unit, onPhone: () -> Unit, onCamera
             },
     ) {
         GothicBackground(wallpaper, prefs.dim)
-        Embers(heat = 0.25f)
+        Fire(on = playing, reactive = reactive, onEnergy = { energy.floatValue = it })
+        Embers(heat = if (playing) 0.8f else 0.25f)
         // fumaça vermelha
         Image(
             smoke, null,
@@ -321,9 +337,9 @@ fun LockScreen(prefs: Prefs, onUnlock: () -> Unit, onPhone: () -> Unit, onCamera
             ) {
                 GothicFrame()
                 Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Spacer(Modifier.height(6.dp))
-                    Image(lock, "Bloqueado", Modifier.height(30.dp).aspectRatio(lock.width / lock.height.toFloat()), filterQuality = FilterQuality.High)
-                    Spacer(Modifier.height(64.dp))
+                    Spacer(Modifier.height(18.dp))
+                    Image(lock, "Bloqueado", Modifier.height(26.dp).aspectRatio(lock.width / lock.height.toFloat()), filterQuality = FilterQuality.High)
+                    Spacer(Modifier.height(14.dp))
                     StarDivider(width = 230.dp, height = 18.dp)
                     Spacer(Modifier.height(12.dp))
                     DigitClock(now.format(DateTimeFormatter.ofPattern("HH:mm")), digits, 76.dp)
@@ -344,6 +360,17 @@ fun LockScreen(prefs: Prefs, onUnlock: () -> Unit, onPhone: () -> Unit, onCamera
                         )
                     }
 
+                    MusicBar(
+                        music = music,
+                        playing = playing,
+                        energy = { if (reactive && playing) energy.floatValue else -1f },
+                        onPrev = { Music.previous(context) },
+                        onPlay = { Music.playPause(context) },
+                        onNext = { Music.next(context) },
+                        onTapTitle = {},
+                        modifier = Modifier.padding(horizontal = 24.dp),
+                    )
+                    Spacer(Modifier.height(14.dp))
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 26.dp),
                         verticalAlignment = Alignment.CenterVertically,
