@@ -591,7 +591,8 @@ fun AppDrawer(
                     contentPadding = PaddingValues(bottom = 16.dp),
                 ) {
                     itemsIndexed(filtered, key = { _, a -> a.key }) { index, app ->
-                        Box(Modifier.appear(index), contentAlignment = Alignment.TopCenter) {
+                        // cascata só ao abrir a gaveta; durante a busca os ícones aparecem direto
+                        Box(if (query.isEmpty()) Modifier.appear(index) else Modifier, contentAlignment = Alignment.TopCenter) {
                             AppSlot(
                                 app,
                                 monoIcons,
@@ -667,6 +668,49 @@ fun GothicButton(label: String, modifier: Modifier = Modifier, red: Boolean = fa
         contentAlignment = Alignment.Center,
     ) {
         GText(label, size = 16.sp, family = G.Cinzel, weight = FontWeight.Bold, spacing = 1.sp)
+    }
+}
+
+@Composable
+fun WeatherDialog(
+    weather: Weather?,
+    cityLabel: String,
+    onRefresh: () -> Unit,
+    onCity: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val g = LocalGothic.current
+    var city by remember { mutableStateOf(cityLabel) }
+    GothicDialog(onDismiss) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            GText("CLIMA", size = 20.sp, family = G.Cinzel, weight = FontWeight.Bold, spacing = 2.sp)
+            Spacer(Modifier.height(6.dp))
+            StarDivider(width = 160.dp, height = 14.dp)
+            Spacer(Modifier.height(14.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                WeatherIcon(weather?.code ?: 3, weather?.isDay ?: true, 40.dp)
+                Spacer(Modifier.width(10.dp))
+                GText(if (weather != null) "${weather.temp}°C" else "--°C", size = 26.sp)
+            }
+            GText(cityLabel, size = 16.sp, color = G.SilverDim)
+            Spacer(Modifier.height(16.dp))
+            Label("Mudar a localização")
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
+                    .gothicPanel(g, variant = 1, corner = 12.dp)
+                    .padding(horizontal = 16.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                GothicField(city, { city = it }, "Ex.: Porto Alegre, RS", Modifier.fillMaxWidth()) { onCity(city.trim()) }
+            }
+            Spacer(Modifier.height(16.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                GothicButton("Atualizar", Modifier.weight(1f), onClick = onRefresh)
+                GothicButton("Salvar", Modifier.weight(1f), red = true) { onCity(city.trim()) }
+            }
+        }
     }
 }
 

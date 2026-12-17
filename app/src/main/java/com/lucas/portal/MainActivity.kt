@@ -143,6 +143,7 @@ fun LauncherApp(prefs: Prefs, resumeTick: Int, homeTick: Int, visible: Boolean) 
     var focusSearch by remember { mutableStateOf(false) }
     var settingsOpen by remember { mutableStateOf(false) }
     var addTaskOpen by remember { mutableStateOf(false) }
+    var weatherOpen by remember { mutableStateOf(false) }
     val pager = rememberPagerState(pageCount = { 2 })
 
     // ---------- relógio ----------
@@ -215,6 +216,7 @@ fun LauncherApp(prefs: Prefs, resumeTick: Int, homeTick: Int, visible: Boolean) 
         drawerOpen = false
         settingsOpen = false
         addTaskOpen = false
+        weatherOpen = false
         if (homeTick > 0) pager.animateScrollToPage(0)
     }
     BackHandler {
@@ -224,6 +226,24 @@ fun LauncherApp(prefs: Prefs, resumeTick: Int, homeTick: Int, visible: Boolean) 
         }
         settingsOpen = false
         addTaskOpen = false
+        weatherOpen = false
+    }
+
+    fun setCity(label: String) {
+        if (label.isBlank()) return
+        scope.launch {
+            val pos = WeatherRepo.geocode(label)
+            if (pos == null) {
+                Toast.makeText(context, "Cidade não encontrada (precisa de internet)", Toast.LENGTH_SHORT).show()
+            } else {
+                prefs.lat = pos.first
+                prefs.lon = pos.second
+                prefs.cityLabel = label
+                cityLabel = label
+                refreshWeather(true)
+                Toast.makeText(context, "Clima de $label", Toast.LENGTH_SHORT).show()
+            }
+        }
     }
 
     fun togglePin(app: AppInfo) {
@@ -263,6 +283,8 @@ fun LauncherApp(prefs: Prefs, resumeTick: Int, homeTick: Int, visible: Boolean) 
         ),
     ) {
         Box(Modifier.fillMaxSize()) {
+            // com a gaveta aberta por cima, os efeitos da tela inicial ficam pausados (busca leve)
+            CompositionLocalProvider(LocalEffects provides (effects && !drawerOpen)) {
             GothicBackground(wallpaper, dim)
             Fog(smoke, if (playing) 0.32f else 0.2f)
             Fire(
@@ -303,10 +325,7 @@ fun LauncherApp(prefs: Prefs, resumeTick: Int, homeTick: Int, visible: Boolean) 
                                 isDefaultLauncher = isDefault,
                                 favorites = pinnedApps,
                                 monoIcons = monoIcons,
-                                onRefreshWeather = {
-                                    scope.launch { refreshWeather(true) }
-                                    Toast.makeText(context, "Atualizando o clima…", Toast.LENGTH_SHORT).show()
-                                },
+                                onRefreshWeather = { weatherOpen = true },
                                 onOpenDrawer = { f ->
                                     focusSearch = f
                                     drawerOpen = true
@@ -342,6 +361,8 @@ fun LauncherApp(prefs: Prefs, resumeTick: Int, homeTick: Int, visible: Boolean) 
                         },
                     )
                 }
+            }
+
             }
 
             AnimatedVisibility(
@@ -412,24 +433,24 @@ fun LauncherApp(prefs: Prefs, resumeTick: Int, homeTick: Int, visible: Boolean) 
                         monoIcons = it
                         prefs.monoIcons = it
                     },
-                    onCity = { label ->
-                        if (label.isNotBlank()) {
-                            scope.launch {
-                                val pos = WeatherRepo.geocode(label)
-                                if (pos == null) {
-                                    Toast.makeText(context, "Cidade não encontrada (precisa de internet)", Toast.LENGTH_SHORT).show()
-                                } else {
-                                    prefs.lat = pos.first
-                                    prefs.lon = pos.second
-                                    prefs.cityLabel = label
-                                    cityLabel = label
-                                    refreshWeather(true)
-                                    Toast.makeText(context, "Clima de $label", Toast.LENGTH_SHORT).show()
-                                }
-                            }
-                        }
-                    },
+                    onCity = { setCity(it) },
                     onClose = { settingsOpen = false },
+                )
+            }
+
+            if (weatherOpen) {
+                WeatherDialog(
+                    weather = weather,
+                    cityLabel = cityLabel,
+                    onRefresh = {
+                        scope.launch { refreshWeather(true) }
+                        Toast.makeText(context, "Atualizando o clima…", Toast.LENGTH_SHORT).show()
+                    },
+                    onCity = {
+                        setCity(it)
+                        weatherOpen = false
+                    },
+                    onDismiss = { weatherOpen = false },
                 )
             }
 
