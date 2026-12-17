@@ -1,0 +1,7 @@
+12-17 19:05:40.668  2920  2920 D PortalFx: energia=0.54
+12-17 19:05:47.607  2920  2920 D PortalFx: energia=0.31
+12-17 19:05:58.331  2920  2920 D PortalFx: energia=0.54
+12-17 19:06:04.316  2920  2920 D PortalFx: energia=0.36
+12-17 19:06:10.230  2920  2920 D PortalFx: energia=0.09
+12-17 19:06:15.989  2920  2920 D PortalFx: energia=0.07
+12-17 19:06:21.895  2920  2920 D PortalFx: energia=0.04
