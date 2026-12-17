@@ -119,14 +119,13 @@ object ScreenTime {
             val skip = homes + ctx.packageName + "com.android.systemui"
             val counted = total.filterKeys { it !in skip }.filterValues { it >= 1000L }
 
+            // na lista, só apps que você abre pelo Grimório e com pelo menos 1 minuto
             val byPkg = apps.associateBy { it.packageName }
-            val top = counted.entries.sortedByDescending { it.value }.take(5).map { (pkg, ms) ->
-                val app = byPkg[pkg]
-                val label = app?.label ?: runCatching {
-                    ctx.packageManager.getApplicationLabel(ctx.packageManager.getApplicationInfo(pkg, PackageManager.GET_META_DATA)).toString()
-                }.getOrDefault(pkg)
-                AppUse(label, ms, app?.icon)
-            }
+            val top = counted.entries
+                .filter { it.key in byPkg && it.value >= 60_000L }
+                .sortedByDescending { it.value }
+                .take(5)
+                .map { (pkg, ms) -> AppUse(byPkg.getValue(pkg).label, ms, byPkg.getValue(pkg).icon) }
             DayUse(counted.values.sum(), unlocks, top)
         }.getOrNull()
     }
