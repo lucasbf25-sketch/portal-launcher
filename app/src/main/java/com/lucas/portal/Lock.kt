@@ -70,8 +70,10 @@ import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import kotlin.math.PI
+import kotlin.math.sin
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.imageResource
@@ -356,7 +358,6 @@ fun LockScreen(prefs: Prefs, onUnlock: () -> Unit, onPhone: () -> Unit, onCamera
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                         HeartGlow()
                         val ravenMod = Modifier.fillMaxWidth(0.96f).aspectRatio(skull.width / skull.height.toFloat())
-                        Image(skull, null, ravenMod, filterQuality = FilterQuality.High)
                         // com música, o corvo esquenta de cima para baixo (20 s), com uma faixa
                         // incandescente na frente; quando ela para, esfria de baixo para cima (4 s)
                         val heat by androidx.compose.animation.core.animateFloatAsState(
@@ -364,25 +365,7 @@ fun LockScreen(prefs: Prefs, onUnlock: () -> Unit, onPhone: () -> Unit, onCamera
                             tween(if (playing) 20000 else 4000, easing = LinearEasing),
                             label = "corvo",
                         )
-                        if (heat > 0.003f) {
-                            val front = heat * 1.2f - 0.1f
-                            Image(
-                                skull, null,
-                                ravenMod.heatMask(front - 0.06f, front + 0.06f, band = false),
-                                colorFilter = BloodRed,
-                                filterQuality = FilterQuality.High,
-                            )
-                            val glow = (minOf(1f, heat * 8f) * (1f - heat) * 1.6f).coerceIn(0f, 1f)
-                            if (glow > 0.01f) {
-                                Image(
-                                    skull, null,
-                                    ravenMod.heatMask(front - 0.09f, front + 0.05f, band = true, peak = front - 0.01f),
-                                    alpha = glow,
-                                    colorFilter = HotMetal,
-                                    filterQuality = FilterQuality.High,
-                                )
-                            }
-                        }
+                        HeatedRaven(skull, ravenMod, heat)
                     }
 
                     MusicBar(
@@ -450,29 +433,54 @@ private val HotMetal = androidx.compose.ui.graphics.ColorFilter.colorMatrix(
 )
 
 /**
- * Máscara vertical. band = false: mostra do topo até a frente do calor.
- * band = true: só uma faixa em volta da frente (a parte incandescente).
+ * Corvo esquentando sem camadas extras (leve até em celular simples):
+ * a parte já quente é desenhada em faixas horizontais da imagem com filtro
+ * vermelho, a borda some em degraus e uma faixa laranja marca a frente do calor.
  */
-private fun Modifier.heatMask(from: Float, to: Float, band: Boolean, peak: Float = (from + to) / 2): Modifier =
-    this
-        .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
-        .drawWithContent {
-            drawContent()
-            // paradas sempre em ordem e dentro de 0..1
-            val raw = if (band) {
-                listOf(0f to Color.Transparent, from to Color.Transparent, peak to Color.Black, to to Color.Transparent, 1f to Color.Transparent)
-            } else {
-                listOf(0f to Color.Black, from to Color.Black, to to Color.Transparent, 1f to Color.Transparent)
-            }
-            var last = 0f
-            val stops = raw.map { (x, col) ->
-                val v = maxOf(last, x.coerceIn(0f, 1f))
-                last = v
-                v to col
-            }.toTypedArray()
-            val brush = Brush.verticalGradient(*stops)
-            drawRect(brush, blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+@Composable
+private fun HeatedRaven(img: ImageBitmap, modifier: Modifier, heat: Float) {
+    Canvas(modifier) {
+        val iw = img.width
+        val ih = img.height
+        fun strip(top: Float, bottom: Float, alpha: Float, filter: androidx.compose.ui.graphics.ColorFilter?) {
+            val a = top.coerceIn(0f, 1f)
+            val b = bottom.coerceIn(0f, 1f)
+            if (b <= a || alpha <= 0.01f) return
+            val sy0 = (a * ih).toInt()
+            val sy1 = (b * ih).toInt().coerceAtLeast(sy0 + 1).coerceAtMost(ih)
+            val dy0 = (a * size.height).toInt()
+            val dy1 = (b * size.height).toInt().coerceAtLeast(dy0 + 1)
+            drawImage(
+                img,
+                srcOffset = IntOffset(0, sy0),
+                srcSize = IntSize(iw, sy1 - sy0),
+                dstOffset = IntOffset(0, dy0),
+                dstSize = IntSize(size.width.toInt(), dy1 - dy0),
+                alpha = alpha.coerceIn(0f, 1f),
+                colorFilter = filter,
+                filterQuality = FilterQuality.Medium,
+            )
         }
+        strip(0f, 1f, 1f, null)
+        if (heat <= 0.003f) return@Canvas
+        val front = heat * 1.2f - 0.1f
+        // parte quente + borda suave em 6 degraus
+        strip(0f, front - 0.06f, 1f, BloodRed)
+        for (k in 0 until 6) {
+            val y = front - 0.06f + k * 0.02f
+            strip(y, y + 0.02f, 1f - (k + 0.5f) / 6f, BloodRed)
+        }
+        // faixa incandescente na frente do calor
+        val glow = (minOf(1f, heat * 8f) * (1f - heat) * 1.6f).coerceIn(0f, 1f)
+        if (glow > 0.01f) {
+            for (k in 0 until 8) {
+                val y = front - 0.09f + k * 0.0175f
+                val bell = sin((k + 0.5f) / 8f * PI.toFloat())
+                strip(y, y + 0.0175f, glow * bell, HotMetal)
+            }
+        }
+    }
+}
 
 private val digitRes = intArrayOf(
     R.drawable.g_digit_0, R.drawable.g_digit_1, R.drawable.g_digit_2, R.drawable.g_digit_3, R.drawable.g_digit_4,
