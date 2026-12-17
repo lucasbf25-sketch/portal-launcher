@@ -851,11 +851,6 @@ fun SettingsDialog(
             GothicButton("Ver a tela de bloqueio", Modifier.fillMaxWidth()) { LockControl.show(context) }
 
             Spacer(Modifier.height(14.dp))
-            Label(if (musicAccess) "Player: mostrando a música tocando" else "Player: para mostrar o nome da música, libere o acesso")
-            if (!musicAccess) {
-                GothicButton("Liberar música", Modifier.fillMaxWidth()) { openMusicAccess(context) }
-                Spacer(Modifier.height(10.dp))
-            }
             GothicButton("Definir como tela inicial", Modifier.fillMaxWidth()) { openHomeSettings(context) }
             Spacer(Modifier.height(10.dp))
             GothicButton("Ajustes do Android", Modifier.fillMaxWidth()) {
@@ -883,11 +878,3 @@ fun openHomeSettings(context: android.content.Context) {
     if (!ok) AppRepository.safeStart(context, Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), "Não deu para abrir")
 }
 
-fun openMusicAccess(context: android.content.Context) {
-    Toast.makeText(context, "Ative o Portal na lista para ver a música tocando", Toast.LENGTH_LONG).show()
-    AppRepository.safeStart(
-        context,
-        Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-        "Não deu para abrir",
-    )
-}

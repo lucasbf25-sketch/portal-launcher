@@ -339,7 +339,6 @@ fun LauncherApp(prefs: Prefs, resumeTick: Int, homeTick: Int, visible: Boolean) 
                         onPlay = { Music.playPause(context) },
                         onNext = { Music.next(context) },
                         onTapTitle = {
-                            if (!Music.hasAccess(context)) openMusicAccess(context) else Music.openPlayer(context)
                         },
                     )
                 }

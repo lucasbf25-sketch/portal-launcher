@@ -8,13 +8,10 @@ import android.graphics.ImageDecoder
 import android.media.AudioManager
 import android.media.MediaMetadata
 import android.media.session.MediaController
-import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.net.Uri
 import android.os.Build
-import android.service.notification.NotificationListenerService
 import android.view.KeyEvent
-import androidx.core.app.NotificationManagerCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -71,23 +68,16 @@ object WeatherRepo {
 // MÚSICA: lê o que está tocando (com acesso a notificações) e controla
 // =====================================================================
 
-/** Serviço vazio: só existe para o Android liberar a leitura do player. */
-class MediaListener : NotificationListenerService()
-
 data class MusicInfo(val title: String?, val artist: String?, val playing: Boolean)
 
 object Music {
-    fun hasAccess(ctx: Context): Boolean =
-        NotificationManagerCompat.getEnabledListenerPackages(ctx).contains(ctx.packageName)
+    /**
+     * Sem acesso às notificações (o Play Protect bloqueia apps baixados que pedem isso),
+     * o Portal não lê o nome da música: controla o player pelas teclas de mídia do Android.
+     */
+    fun hasAccess(ctx: Context): Boolean = false
 
-    private fun controller(ctx: Context): MediaController? {
-        if (!hasAccess(ctx)) return null
-        return runCatching {
-            val msm = ctx.getSystemService(MediaSessionManager::class.java)
-            val list = msm.getActiveSessions(ComponentName(ctx, MediaListener::class.java))
-            list.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING } ?: list.firstOrNull()
-        }.getOrNull()
-    }
+    private fun controller(ctx: Context): MediaController? = null
 
     fun read(ctx: Context): MusicInfo? {
         val c = controller(ctx) ?: return null
@@ -114,15 +104,6 @@ object Music {
 
     fun previous(ctx: Context) {
         controller(ctx)?.transportControls?.skipToPrevious() ?: key(ctx, KeyEvent.KEYCODE_MEDIA_PREVIOUS)
-    }
-
-    /** Abre o app que está tocando. */
-    fun openPlayer(ctx: Context): Boolean {
-        val c = controller(ctx) ?: return false
-        val pi = c.sessionActivity
-        if (pi != null && runCatching { pi.send() }.isSuccess) return true
-        val launch = ctx.packageManager.getLaunchIntentForPackage(c.packageName) ?: return false
-        return AppRepository.safeStart(ctx, launch.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK), "Não deu para abrir o player")
     }
 
     private fun key(ctx: Context, code: Int) {
