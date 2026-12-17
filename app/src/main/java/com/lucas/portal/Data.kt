@@ -120,6 +120,10 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("fire_react", false)
         set(v) = sp.edit().putBoolean("fire_react", v).apply()
 
+    var themeId: String
+        get() = sp.getString("theme_color", "sangue") ?: "sangue"
+        set(v) = sp.edit().putString("theme_color", v).apply()
+
     var monoIcons: Boolean
         get() = sp.getBoolean("mono", false)
         set(v) = sp.edit().putBoolean("mono", v).apply()

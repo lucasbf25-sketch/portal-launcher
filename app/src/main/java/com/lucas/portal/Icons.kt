@@ -140,7 +140,7 @@ fun Equalizer(playing: Boolean, size: Dp = 30.dp, energy: () -> Float = { -1f })
             }
             val top = s * (1f - h)
             drawRect(
-                Brush.verticalGradient(listOf(Color(0xFFE5232B), Color(0xFF8E0C12)), startY = top, endY = s),
+                Brush.verticalGradient(listOf(G.theme.bright, G.theme.deep), startY = top, endY = s),
                 topLeft = Offset(i * s * 0.26f, top),
                 size = Size(bw, s - top),
             )
@@ -162,7 +162,7 @@ fun PlayerGlyph(kind: Int, playing: Boolean, size: Dp) {
             0 -> if (playing) {
                 listOf(0.24f, 0.56f).forEach { x ->
                     val bar = Path().apply { addRect(Rect(s * x, s * 0.16f, s * (x + 0.2f), s * 0.84f)) }
-                    drawPath(bar, Brush.verticalGradient(listOf(Color(0xFFF0262F), Color(0xFF9B0D13))))
+                    drawPath(bar, Brush.verticalGradient(listOf(G.theme.bright, G.theme.deep)))
                 }
             } else {
                 val tri = Path().apply {
@@ -171,8 +171,8 @@ fun PlayerGlyph(kind: Int, playing: Boolean, size: Dp) {
                     lineTo(s * 0.2f, s * 0.88f)
                     close()
                 }
-                drawPath(tri, Brush.verticalGradient(listOf(Color(0xFFF0262F), Color(0xFF9B0D13))))
-                drawPath(tri, Color(0xFF3A0508), style = Stroke(width = s * 0.03f, join = StrokeJoin.Round))
+                drawPath(tri, Brush.verticalGradient(listOf(G.theme.bright, G.theme.deep)))
+                drawPath(tri, G.theme.edge, style = Stroke(width = s * 0.03f, join = StrokeJoin.Round))
             }
             else -> {
                 val back = kind < 0

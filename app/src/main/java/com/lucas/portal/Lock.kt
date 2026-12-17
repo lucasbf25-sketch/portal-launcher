@@ -186,6 +186,7 @@ class LockActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
         val prefs = Prefs(this)
+        G.theme = PortalThemes.byId(prefs.themeId)
         setContent {
             CompositionLocalProvider(LocalGothic provides rememberGothicImages(), LocalEffects provides prefs.effects) {
                 BackHandler { /* voltar não sai da tela de bloqueio */ }
@@ -309,6 +310,7 @@ fun LockScreen(prefs: Prefs, onUnlock: () -> Unit, onPhone: () -> Unit, onCamera
                 .graphicsLayer { alpha = 0.55f },
             contentScale = ContentScale.FillBounds,
             filterQuality = FilterQuality.High,
+            colorFilter = G.theme.imageFilter,
         )
 
         val progress = (-drag.value / 900f).coerceIn(0f, 1f)
@@ -331,6 +333,7 @@ fun LockScreen(prefs: Prefs, onUnlock: () -> Unit, onPhone: () -> Unit, onCamera
                 contentScale = ContentScale.FillBounds,
                 filterQuality = FilterQuality.High,
                 alpha = 0.92f,
+                colorFilter = G.theme.imageFilter,
             )
 
             Box(
@@ -389,11 +392,11 @@ fun LockScreen(prefs: Prefs, onUnlock: () -> Unit, onPhone: () -> Unit, onCamera
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Image(slash, null, Modifier.size(15.dp), filterQuality = FilterQuality.High)
+                            Image(slash, null, Modifier.size(15.dp), filterQuality = FilterQuality.High, colorFilter = G.theme.imageFilter)
                             Spacer(Modifier.width(5.dp))
                             GText("Deslize para desbloquear", size = 16.sp)
                             Spacer(Modifier.width(5.dp))
-                            Image(slash, null, Modifier.size(15.dp), filterQuality = FilterQuality.High)
+                            Image(slash, null, Modifier.size(15.dp), filterQuality = FilterQuality.High, colorFilter = G.theme.imageFilter)
                         }
                         RoundAction(camera, "Câmera", onCamera)
                     }
@@ -407,30 +410,6 @@ fun LockScreen(prefs: Prefs, onUnlock: () -> Unit, onPhone: () -> Unit, onCamera
         }
     }
 }
-
-/** Leva o corvo para vermelho-sangue: sombras quase pretas, brilhos em carmim. */
-private val BloodRed = androidx.compose.ui.graphics.ColorFilter.colorMatrix(
-    androidx.compose.ui.graphics.ColorMatrix(
-        floatArrayOf(
-            0.36f, 1.08f, 0.12f, 0f, 5f,
-            0.03f, 0.08f, 0.01f, 0f, 0f,
-            0.03f, 0.08f, 0.01f, 0f, 0f,
-            0f, 0f, 0f, 1f, 0f,
-        ),
-    ),
-)
-
-/** Brilho de metal incandescente (laranja) para a frente do calor. */
-private val HotMetal = androidx.compose.ui.graphics.ColorFilter.colorMatrix(
-    androidx.compose.ui.graphics.ColorMatrix(
-        floatArrayOf(
-            0.5f, 1.3f, 0.2f, 0f, 25f,
-            0.2f, 0.6f, 0.08f, 0f, 5f,
-            0.05f, 0.15f, 0.02f, 0f, 0f,
-            0f, 0f, 0f, 1f, 0f,
-        ),
-    ),
-)
 
 /**
  * Corvo esquentando de baixo para cima, sem camadas extras (leve até em celular simples):
@@ -462,14 +441,14 @@ private fun HeatedRaven(img: ImageBitmap, modifier: Modifier, heat: Float) {
                 filterQuality = FilterQuality.Medium,
             )
         }
-        strip(0f, 1f, 1f, null)
+        strip(0f, 1f, 1f, G.theme.imageFilter)
         if (heat <= 0.003f) return@Canvas
         val front = heat * 1.2f - 0.1f
         // parte quente (das garras até a frente) + borda suave em 6 degraus
-        strip(0f, front - 0.06f, 1f, BloodRed)
+        strip(0f, front - 0.06f, 1f, G.theme.blood)
         for (k in 0 until 6) {
             val y = front - 0.06f + k * 0.02f
-            strip(y, y + 0.02f, 1f - (k + 0.5f) / 6f, BloodRed)
+            strip(y, y + 0.02f, 1f - (k + 0.5f) / 6f, G.theme.blood)
         }
         // faixa incandescente na frente do calor
         val glow = (minOf(1f, heat * 8f) * (1f - heat) * 1.6f).coerceIn(0f, 1f)
@@ -477,7 +456,7 @@ private fun HeatedRaven(img: ImageBitmap, modifier: Modifier, heat: Float) {
             for (k in 0 until 8) {
                 val y = front - 0.09f + k * 0.0175f
                 val bell = sin((k + 0.5f) / 8f * PI.toFloat())
-                strip(y, y + 0.0175f, glow * bell, HotMetal)
+                strip(y, y + 0.0175f, glow * bell, G.theme.hot)
             }
         }
     }

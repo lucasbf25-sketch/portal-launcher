@@ -90,9 +90,6 @@ private fun glowSprite(): ImageBitmap {
     return bmp.asImageBitmap()
 }
 
-private val EmberRed = ColorFilter.tint(Color(0xFFFF3B1F), BlendMode.SrcIn)
-private val EmberGold = ColorFilter.tint(Color(0xFFFFB347), BlendMode.SrcIn)
-private val EmberCore = ColorFilter.tint(Color(0xFFFFE2B0), BlendMode.SrcIn)
 
 /**
  * Brasas vermelhas subindo. [heat] 0..1: com música tocando ficam mais
@@ -127,7 +124,7 @@ fun Embers(heat: Float) {
                 dstOffset = IntOffset((x - glow / 2f).toInt(), (y - glow / 2f).toInt()),
                 dstSize = IntSize(glow, glow),
                 alpha = a,
-                colorFilter = if (hash(i, 6) > 0.7f) EmberGold else EmberRed,
+                colorFilter = if (hash(i, 6) > 0.7f) G.theme.emberB else G.theme.emberA,
                 blendMode = BlendMode.Plus,
             )
             val core = (r * 1.6f).toInt().coerceAtLeast(2)
@@ -136,7 +133,7 @@ fun Embers(heat: Float) {
                 dstOffset = IntOffset((x - core / 2f).toInt(), (y - core / 2f).toInt()),
                 dstSize = IntSize(core, core),
                 alpha = a,
-                colorFilter = EmberCore,
+                colorFilter = G.theme.emberCore,
                 blendMode = BlendMode.Plus,
             )
         }
@@ -263,6 +260,7 @@ fun Fire(on: Boolean, reactive: Boolean = false, onEnergy: (Float) -> Unit = {})
             dstOffset = IntOffset((-w * 0.06f).toInt(), (y0 - fh * 0.1f).toInt()),
             dstSize = IntSize((w * 1.12f).toInt(), (fh * 1.12f).toInt()),
             alpha = 0.3f * level,
+            colorFilter = G.theme.imageFilter,
             blendMode = BlendMode.Plus,
             filterQuality = FilterQuality.Medium,
         )
@@ -272,6 +270,7 @@ fun Fire(on: Boolean, reactive: Boolean = false, onEnergy: (Float) -> Unit = {})
             dstOffset = IntOffset((-w * 0.01f).toInt(), y0.toInt()),
             dstSize = IntSize((w * 1.02f).toInt(), fh.toInt() + 2),
             alpha = 0.9f,
+            colorFilter = G.theme.imageFilter,
             filterQuality = FilterQuality.Medium,
         )
     }
@@ -296,6 +295,7 @@ fun BoxScope.Fog(smoke: ImageBitmap, strength: Float = 0.22f) {
                 alpha = strength
             },
         contentScale = ContentScale.FillBounds,
+        colorFilter = G.theme.imageFilter,
         filterQuality = FilterQuality.Medium,
     )
 }
@@ -325,7 +325,7 @@ fun BoxScope.HeartGlow() {
         val beat = maxOf(pulse(p.value, 0.0f), pulse(p.value, 0.18f) * 0.7f)
         drawCircle(
             Brush.radialGradient(
-                listOf(Color(0xFFD3161F).copy(alpha = 0.18f + 0.32f * beat), Color.Transparent),
+                listOf(G.Red.copy(alpha = 0.18f + 0.32f * beat), Color.Transparent),
                 center = center,
                 radius = size.minDimension * 0.55f,
             ),

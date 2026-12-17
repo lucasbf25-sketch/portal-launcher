@@ -69,6 +69,7 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
         val prefs = Prefs(this)
+        G.theme = PortalThemes.byId(prefs.themeId)
         setContent {
             CompositionLocalProvider(LocalGothic provides rememberGothicImages()) {
                 LauncherApp(prefs, resumeTick, homeTick, shown)
@@ -306,6 +307,7 @@ fun LauncherApp(prefs: Prefs, resumeTick: Int, homeTick: Int, visible: Boolean) 
                 contentScale = ContentScale.FillWidth,
                 filterQuality = FilterQuality.High,
                 alpha = 0.95f,
+                colorFilter = G.theme.imageFilter,
             )
 
             Box(
@@ -401,6 +403,10 @@ fun LauncherApp(prefs: Prefs, resumeTick: Int, homeTick: Int, visible: Boolean) 
                         } else {
                             micAsk.launch(android.Manifest.permission.RECORD_AUDIO)
                         }
+                    },
+                    onTheme = {
+                        G.theme = it
+                        prefs.themeId = it.id
                     },
                     effects = effects,
                     onEffects = {

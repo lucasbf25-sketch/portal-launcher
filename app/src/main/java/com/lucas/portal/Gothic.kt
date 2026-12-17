@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -58,12 +59,89 @@ import kotlin.math.roundToInt
 // IDENTIDADE: cores, fontes e peças visuais
 // =====================================================================
 
+// =====================================================================
+// TEMAS DE COR: o mesmo visual gótico, trocando só a cor de destaque.
+// As peças vermelhas das imagens giram de cor; prata e cinza continuam iguais.
+// =====================================================================
+
+/** Matriz de rotação de matiz (igual ao hue-rotate do CSS): cinzas não mudam. */
+fun hueMatrix(deg: Float): ColorMatrix {
+    val r = Math.toRadians(deg.toDouble())
+    val c = kotlin.math.cos(r).toFloat()
+    val sn = kotlin.math.sin(r).toFloat()
+    return ColorMatrix(
+        floatArrayOf(
+            0.213f + c * 0.787f - sn * 0.213f, 0.715f - c * 0.715f - sn * 0.715f, 0.072f - c * 0.072f + sn * 0.928f, 0f, 0f,
+            0.213f - c * 0.213f + sn * 0.143f, 0.715f + c * 0.285f + sn * 0.140f, 0.072f - c * 0.072f - sn * 0.283f, 0f, 0f,
+            0.213f - c * 0.213f - sn * 0.787f, 0.715f - c * 0.715f + sn * 0.715f, 0.072f + c * 0.928f + sn * 0.072f, 0f, 0f,
+            0f, 0f, 0f, 1f, 0f,
+        ),
+    )
+}
+
+/** Corvo aquecido: sombras quase pretas, brilhos na cor do tema. */
+private fun bloodMatrix() = ColorMatrix(
+    floatArrayOf(
+        0.36f, 1.08f, 0.12f, 0f, 5f,
+        0.03f, 0.08f, 0.01f, 0f, 0f,
+        0.03f, 0.08f, 0.01f, 0f, 0f,
+        0f, 0f, 0f, 1f, 0f,
+    ),
+)
+
+/** Metal incandescente: a faixa na frente do calor. */
+private fun hotMatrix() = ColorMatrix(
+    floatArrayOf(
+        0.5f, 1.3f, 0.2f, 0f, 25f,
+        0.2f, 0.6f, 0.08f, 0f, 5f,
+        0.05f, 0.15f, 0.02f, 0f, 0f,
+        0f, 0f, 0f, 1f, 0f,
+    ),
+)
+
+class PortalTheme(val id: String, val name: String, val hue: Float) {
+    private fun rot(c: Color): Color {
+        if (hue == 0f) return c
+        val m = hueMatrix(hue).values
+        val r = c.red * m[0] + c.green * m[1] + c.blue * m[2]
+        val g = c.red * m[5] + c.green * m[6] + c.blue * m[7]
+        val b = c.red * m[10] + c.green * m[11] + c.blue * m[12]
+        return Color(r.coerceIn(0f, 1f), g.coerceIn(0f, 1f), b.coerceIn(0f, 1f), c.alpha)
+    }
+    val accent = rot(Color(0xFFD3161F))
+    val accentDark = rot(Color(0xFF6B0A10))
+    val bright = rot(Color(0xFFF0262F))
+    val deep = rot(Color(0xFF9B0D13))
+    val edge = rot(Color(0xFF3A0508))
+    /** Filtro para as imagens (moldura, estandartes, divisores, fogo…). */
+    val imageFilter: ColorFilter? = if (hue == 0f) null else ColorFilter.colorMatrix(hueMatrix(hue))
+    val blood: ColorFilter = ColorFilter.colorMatrix(hueMatrix(hue).apply { timesAssign(bloodMatrix()) })
+    val hot: ColorFilter = ColorFilter.colorMatrix(hueMatrix(hue).apply { timesAssign(hotMatrix()) })
+    val emberA = ColorFilter.tint(rot(Color(0xFFFF3B1F)), androidx.compose.ui.graphics.BlendMode.SrcIn)
+    val emberB = ColorFilter.tint(rot(Color(0xFFFFB347)), androidx.compose.ui.graphics.BlendMode.SrcIn)
+    val emberCore = ColorFilter.tint(rot(Color(0xFFFFE2B0)), androidx.compose.ui.graphics.BlendMode.SrcIn)
+}
+
+object PortalThemes {
+    val all = listOf(
+        PortalTheme("sangue", "Sangue", 0f),
+        PortalTheme("ametista", "Ametista", -75f),
+        PortalTheme("veneno", "Veneno", 110f),
+        PortalTheme("ouro", "Ouro", 40f),
+        PortalTheme("gelo", "Gelo", -165f),
+    )
+    fun byId(id: String) = all.firstOrNull { it.id == id } ?: all[0]
+}
+
 object G {
+    /** Tema atual: trocar recompõe e redesenha tudo que usa as cores abaixo. */
+    var theme by androidx.compose.runtime.mutableStateOf(PortalThemes.all[0])
+
     val Silver = Color(0xFFDDD6C9)
     val SilverDim = Color(0xFF9C968C)
     val SilverDark = Color(0xFF5E5A55)
-    val Red = Color(0xFFD3161F)
-    val RedDark = Color(0xFF6B0A10)
+    val Red: Color get() = theme.accent
+    val RedDark: Color get() = theme.accentDark
     val Ink = Color(0xFF0B0A0A)
     val Panel = Color(0xFF141212)
 
@@ -189,6 +267,7 @@ fun DrawScope.drawSliced(
                     dstOffset = IntOffset(xs[c], ys[r]),
                     dstSize = IntSize(w, h),
                     alpha = alpha,
+                    colorFilter = G.theme.imageFilter,
                     filterQuality = FilterQuality.High,
                 )
             }

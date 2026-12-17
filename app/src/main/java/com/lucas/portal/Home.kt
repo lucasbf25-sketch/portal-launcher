@@ -258,7 +258,7 @@ fun MissionsPage(now: LocalDateTime, tasks: List<Task>, onToggle: (Task) -> Unit
                         .clickable(onClick = onAdd),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Image(g.slotRed, null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds, filterQuality = FilterQuality.High)
+                    Image(g.slotRed, null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds, filterQuality = FilterQuality.High, colorFilter = G.theme.imageFilter)
                     GText("+", size = 24.sp, family = G.Cinzel, weight = FontWeight.Bold)
                 }
             }
@@ -467,7 +467,7 @@ fun AppSlot(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(Modifier.size(size), contentAlignment = Alignment.Center) {
-                Image(if (menu) g.slotRed else g.slot, null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds, filterQuality = FilterQuality.High)
+                Image(if (menu) g.slotRed else g.slot, null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds, filterQuality = FilterQuality.High, colorFilter = G.theme.imageFilter)
                 val icon = app.icon
                 if (icon != null) {
                     Image(
@@ -760,6 +760,7 @@ fun SettingsDialog(
     monoIcons: Boolean,
     cityLabel: String,
     musicAccess: Boolean,
+    onTheme: (PortalTheme) -> Unit,
     effects: Boolean,
     onEffects: (Boolean) -> Unit,
     fireReactive: Boolean,
@@ -783,6 +784,28 @@ fun SettingsDialog(
             StarDivider(width = 170.dp, height = 14.dp)
             Spacer(Modifier.height(18.dp))
 
+            Label("Cor do tema")
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                PortalThemes.all.forEach { t ->
+                    val sel = t.id == G.theme.id
+                    Column(
+                        Modifier.clickable(noRipple, null) { onTheme(t) },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Box(
+                            Modifier
+                                .size(if (sel) 36.dp else 30.dp)
+                                .rotate(45f)
+                                .background(if (sel) G.Silver else G.SilverDark)
+                                .padding(2.dp)
+                                .background(Brush.linearGradient(listOf(t.bright, t.accentDark))),
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        GText(t.name, size = 12.sp, color = if (sel) G.Silver else G.SilverDim)
+                    }
+                }
+            }
+            Spacer(Modifier.height(14.dp))
             Label("Wallpaper (fica sempre acinzentado)")
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 GothicButton("Escolher", Modifier.weight(1f), red = true, onClick = onPickWallpaper)
