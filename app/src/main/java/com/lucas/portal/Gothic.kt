@@ -441,6 +441,7 @@ fun GText(
     maxLines: Int = 1,
     align: TextAlign? = null,
     decoration: TextDecoration? = null,
+    shadow: Boolean = true,
 ) {
     Text(
         text = text,
@@ -454,7 +455,7 @@ fun GText(
         overflow = TextOverflow.Ellipsis,
         textAlign = align,
         textDecoration = decoration,
-        style = TextStyle(shadow = G.TextShadow),
+        style = if (shadow) TextStyle(shadow = G.TextShadow) else TextStyle.Default,
     )
 }
 

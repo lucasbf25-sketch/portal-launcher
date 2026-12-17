@@ -4,6 +4,8 @@
 
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- clima da cidade onde você está (aproximado, não usa o endereço exato) -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- tempo de tela ("almas consumidas"): o usuário libera em Acesso ao uso -->
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
     <!-- só para medir o som que já está tocando (fogo reage à música); nada é gravado -->

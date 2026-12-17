@@ -128,6 +128,14 @@ class Prefs(context: Context) {
         get() = sp.getInt("screen_limit", 0)
         set(v) = sp.edit().putInt("screen_limit", v).apply()
 
+    var autoLocation: Boolean
+        get() = sp.getBoolean("auto_loc", true)
+        set(v) = sp.edit().putBoolean("auto_loc", v).apply()
+
+    var locationAsked: Boolean
+        get() = sp.getBoolean("loc_asked", false)
+        set(v) = sp.edit().putBoolean("loc_asked", v).apply()
+
     var monoIcons: Boolean
         get() = sp.getBoolean("mono", false)
         set(v) = sp.edit().putBoolean("mono", v).apply()

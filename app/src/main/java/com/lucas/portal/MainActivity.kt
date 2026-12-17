@@ -191,12 +191,41 @@ fun LauncherApp(prefs: Prefs, resumeTick: Int, homeTick: Int, visible: Boolean) 
     }
 
     // ---------- clima (atualiza a cada 30 min) ----------
+    var autoLoc by remember { mutableStateOf(prefs.autoLocation) }
     suspend fun refreshWeather(force: Boolean) {
         val w = weather
         if (!force && w != null && System.currentTimeMillis() - w.time < 30 * 60 * 1000L) return
+        // localização automática: atualiza a cidade junto com o clima
+        if (autoLoc && WhereAmI.hasPermission(context)) {
+            WhereAmI.position(context)?.let { (lat, lon) ->
+                prefs.lat = lat
+                prefs.lon = lon
+                WhereAmI.cityName(context, lat, lon)?.let {
+                    prefs.cityLabel = it
+                    cityLabel = it
+                }
+            }
+        }
         WeatherRepo.current(prefs.lat, prefs.lon)?.let {
             weather = it
             prefs.cachedWeather = it
+        }
+    }
+    val locAsk = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) {
+            autoLoc = true
+            prefs.autoLocation = true
+            scope.launch { refreshWeather(true) }
+        } else if (autoLoc) {
+            Toast.makeText(context, "Sem a localização, o clima usa a cidade escolhida", Toast.LENGTH_SHORT).show()
+        }
+    }
+    // primeira vez: pede a localização aproximada para o clima
+    LaunchedEffect(Unit) {
+        if (autoLoc && !WhereAmI.hasPermission(context) && !prefs.locationAsked) {
+            prefs.locationAsked = true
+            delay(1500)
+            locAsk.launch(android.Manifest.permission.ACCESS_COARSE_LOCATION)
         }
     }
     LaunchedEffect(visible) {
@@ -244,6 +273,8 @@ fun LauncherApp(prefs: Prefs, resumeTick: Int, homeTick: Int, visible: Boolean) 
                 prefs.lon = pos.second
                 prefs.cityLabel = label
                 cityLabel = label
+                autoLoc = false
+                prefs.autoLocation = false
                 refreshWeather(true)
                 Toast.makeText(context, "Clima de $label", Toast.LENGTH_SHORT).show()
             }
@@ -376,6 +407,7 @@ fun LauncherApp(prefs: Prefs, resumeTick: Int, homeTick: Int, visible: Boolean) 
                         music = music,
                         playing = playing,
                         energy = { if (fireReactive && effects && playing) energy.floatValue else -1f },
+                        onSettings = { settingsOpen = true },
                         onPrev = { Music.previous(context) },
                         onPlay = { Music.playPause(context) },
                         onNext = { Music.next(context) },
@@ -468,6 +500,20 @@ fun LauncherApp(prefs: Prefs, resumeTick: Int, homeTick: Int, visible: Boolean) 
                 WeatherDialog(
                     weather = weather,
                     cityLabel = cityLabel,
+                    auto = autoLoc,
+                    onUseLocation = {
+                        if (WhereAmI.hasPermission(context)) {
+                            autoLoc = true
+                            prefs.autoLocation = true
+                            scope.launch { refreshWeather(true) }
+                            Toast.makeText(context, "Buscando sua localização…", Toast.LENGTH_SHORT).show()
+                        } else {
+                            autoLoc = true
+                            prefs.autoLocation = true
+                            locAsk.launch(android.Manifest.permission.ACCESS_COARSE_LOCATION)
+                        }
+                        weatherOpen = false
+                    },
                     onRefresh = {
                         scope.launch { refreshWeather(true) }
                         Toast.makeText(context, "Atualizando o clima…", Toast.LENGTH_SHORT).show()

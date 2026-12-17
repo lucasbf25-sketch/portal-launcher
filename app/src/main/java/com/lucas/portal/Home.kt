@@ -350,10 +350,10 @@ private fun TaskRow(task: Task, onToggle: () -> Unit, onDelete: () -> Unit) {
 // =====================================================================
 
 @Composable
-fun BottomHud(pager: PagerState, music: MusicInfo?, playing: Boolean, energy: () -> Float, onPrev: () -> Unit, onPlay: () -> Unit, onNext: () -> Unit, onTapTitle: () -> Unit) {
+fun BottomHud(pager: PagerState, music: MusicInfo?, playing: Boolean, energy: () -> Float, onSettings: () -> Unit, onPrev: () -> Unit, onPlay: () -> Unit, onNext: () -> Unit, onTapTitle: () -> Unit) {
     val g = LocalGothic.current
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             repeat(pager.pageCount) { i ->
                 val sel = pager.currentPage == i
                 Box(
@@ -363,6 +363,12 @@ fun BottomHud(pager: PagerState, music: MusicInfo?, playing: Boolean, energy: ()
                         .background(if (sel) G.Red else G.SilverDark),
                 )
             }
+            Spacer(Modifier.width(6.dp))
+            // engrenagem: abre os ajustes (tema, wallpaper, efeitos…)
+            Box(
+                Modifier.size(28.dp).clickable(noRipple, null, onClick = onSettings),
+                contentAlignment = Alignment.Center,
+            ) { GText("⚙", size = 18.sp, color = G.SilverDim) }
         }
         Spacer(Modifier.height(12.dp))
         MusicBar(music, playing, energy, onPrev, onPlay, onNext, onTapTitle, Modifier.padding(horizontal = FrameSide - 6.dp))
@@ -482,7 +488,7 @@ fun AppSlot(
                 }
             }
             if (showLabel) {
-                GText(app.label, size = 13.sp, color = G.Silver, align = TextAlign.Center, modifier = Modifier.width(size + 18.dp).padding(top = 4.dp))
+                GText(app.label, size = 13.sp, color = G.Silver, align = TextAlign.Center, shadow = false, modifier = Modifier.width(size + 18.dp).padding(top = 4.dp))
             }
         }
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
@@ -538,13 +544,13 @@ fun AppDrawer(
             .background(G.Ink)
             .clickable(noRipple, null) { },
     ) {
+        // sem moldura: a gaveta fica leve para buscar e rolar
         Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars).padding(horizontal = 6.dp, vertical = 4.dp)) {
-            GothicFrame()
             Column(
                 Modifier
                     .fillMaxSize()
                     .imePadding()
-                    .padding(start = FrameSide, end = FrameSide, top = 64.dp, bottom = 26.dp),
+                    .padding(start = 18.dp, end = 18.dp, top = 24.dp, bottom = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -675,6 +681,8 @@ fun GothicButton(label: String, modifier: Modifier = Modifier, red: Boolean = fa
 fun WeatherDialog(
     weather: Weather?,
     cityLabel: String,
+    auto: Boolean,
+    onUseLocation: () -> Unit,
     onRefresh: () -> Unit,
     onCity: (String) -> Unit,
     onDismiss: () -> Unit,
@@ -693,8 +701,11 @@ fun WeatherDialog(
                 GText(if (weather != null) "${weather.temp}°C" else "--°C", size = 26.sp)
             }
             GText(cityLabel, size = 16.sp, color = G.SilverDim)
-            Spacer(Modifier.height(16.dp))
-            Label("Mudar a localização")
+            GText(if (auto) "Localização automática" else "Cidade escolhida", size = 12.sp, color = G.SilverDark)
+            Spacer(Modifier.height(14.dp))
+            GothicButton("Usar minha localização", Modifier.fillMaxWidth(), red = !auto, onClick = onUseLocation)
+            Spacer(Modifier.height(14.dp))
+            Label("Ou digite uma cidade")
             Box(
                 Modifier
                     .fillMaxWidth()
@@ -784,7 +795,8 @@ fun SettingsDialog(
             StarDivider(width = 170.dp, height = 14.dp)
             Spacer(Modifier.height(18.dp))
 
-            Label("Cor do tema")
+            GText("TEMA", size = 14.sp, family = G.Cinzel, weight = FontWeight.Bold, color = G.Red, spacing = 1.sp, modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(8.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 PortalThemes.all.forEach { t ->
                     val sel = t.id == G.theme.id

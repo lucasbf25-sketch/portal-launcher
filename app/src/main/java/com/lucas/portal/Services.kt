@@ -215,3 +215,66 @@ class MusicEnergy {
         viz = null
     }
 }
+
+// =====================================================================
+// LOCALIZAÇÃO AUTOMÁTICA DO CLIMA (aproximada, só a cidade)
+// =====================================================================
+
+object WhereAmI {
+    private val UF = mapOf(
+        "Acre" to "AC", "Alagoas" to "AL", "Amapá" to "AP", "Amazonas" to "AM", "Bahia" to "BA", "Ceará" to "CE",
+        "Distrito Federal" to "DF", "Espírito Santo" to "ES", "Goiás" to "GO", "Maranhão" to "MA", "Mato Grosso" to "MT",
+        "Mato Grosso do Sul" to "MS", "Minas Gerais" to "MG", "Pará" to "PA", "Paraíba" to "PB", "Paraná" to "PR",
+        "Pernambuco" to "PE", "Piauí" to "PI", "Rio de Janeiro" to "RJ", "Rio Grande do Norte" to "RN",
+        "Rio Grande do Sul" to "RS", "Rondônia" to "RO", "Roraima" to "RR", "Santa Catarina" to "SC",
+        "São Paulo" to "SP", "Sergipe" to "SE", "Tocantins" to "TO",
+    )
+
+    fun hasPermission(ctx: Context): Boolean =
+        androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.ACCESS_COARSE_LOCATION) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+
+    @android.annotation.SuppressLint("MissingPermission")
+    suspend fun position(ctx: Context): Pair<Double, Double>? {
+        if (!hasPermission(ctx)) return null
+        val lm = ctx.getSystemService(android.location.LocationManager::class.java)
+        val last = withContext(Dispatchers.IO) {
+            runCatching {
+                lm.getProviders(true).mapNotNull { p -> runCatching { lm.getLastKnownLocation(p) }.getOrNull() }.maxByOrNull { it.time }
+            }.getOrNull()
+        }
+        if (last != null && System.currentTimeMillis() - last.time < 60 * 60 * 1000L) return last.latitude to last.longitude
+        if (Build.VERSION.SDK_INT >= 30) {
+            val provider = when {
+                runCatching { lm.isProviderEnabled(android.location.LocationManager.NETWORK_PROVIDER) }.getOrDefault(false) -> android.location.LocationManager.NETWORK_PROVIDER
+                runCatching { lm.isProviderEnabled(android.location.LocationManager.GPS_PROVIDER) }.getOrDefault(false) -> android.location.LocationManager.GPS_PROVIDER
+                else -> null
+            }
+            if (provider != null) {
+                val fresh = kotlinx.coroutines.withTimeoutOrNull(10_000L) {
+                    kotlinx.coroutines.suspendCancellableCoroutine<android.location.Location?> { cont ->
+                        val cancel = android.os.CancellationSignal()
+                        cont.invokeOnCancellation { cancel.cancel() }
+                        runCatching {
+                            lm.getCurrentLocation(provider, cancel, ctx.mainExecutor) { loc -> if (cont.isActive) cont.resumeWith(Result.success(loc)) }
+                        }.onFailure { if (cont.isActive) cont.resumeWith(Result.success(null)) }
+                    }
+                }
+                if (fresh != null) return fresh.latitude to fresh.longitude
+            }
+        }
+        return last?.let { it.latitude to it.longitude }
+    }
+
+    /** Nome da cidade com a sigla do estado (ex.: "Sapiranga, RS"). */
+    suspend fun cityName(ctx: Context, lat: Double, lon: Double): String? = withContext(Dispatchers.IO) {
+        runCatching {
+            @Suppress("DEPRECATION")
+            val a = android.location.Geocoder(ctx, java.util.Locale.forLanguageTag("pt-BR")).getFromLocation(lat, lon, 1)?.firstOrNull()
+                ?: return@runCatching null
+            val city = a.locality ?: a.subAdminArea ?: return@runCatching null
+            val state = a.adminArea?.let { UF[it] ?: it }
+            listOfNotNull(city, state).joinToString(", ")
+        }.getOrNull()
+    }
+}
