@@ -70,6 +70,8 @@ import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.imageResource
@@ -355,19 +357,31 @@ fun LockScreen(prefs: Prefs, onUnlock: () -> Unit, onPhone: () -> Unit, onCamera
                         HeartGlow()
                         val ravenMod = Modifier.fillMaxWidth(0.96f).aspectRatio(skull.width / skull.height.toFloat())
                         Image(skull, null, ravenMod, filterQuality = FilterQuality.High)
-                        // com música, o corvo vai avermelhando devagar (20 s); quando ela para, volta em 4 s
-                        val red by androidx.compose.animation.core.animateFloatAsState(
+                        // com música, o corvo esquenta de cima para baixo (20 s), com uma faixa
+                        // incandescente na frente; quando ela para, esfria de baixo para cima (4 s)
+                        val heat by androidx.compose.animation.core.animateFloatAsState(
                             if (playing && LocalEffects.current) 1f else 0f,
                             tween(if (playing) 20000 else 4000, easing = LinearEasing),
                             label = "corvo",
                         )
-                        if (red > 0.005f) {
+                        if (heat > 0.003f) {
+                            val front = heat * 1.2f - 0.1f
                             Image(
-                                skull, null, ravenMod,
-                                alpha = red,
+                                skull, null,
+                                ravenMod.heatMask(front - 0.06f, front + 0.06f, band = false),
                                 colorFilter = BloodRed,
                                 filterQuality = FilterQuality.High,
                             )
+                            val glow = (minOf(1f, heat * 8f) * (1f - heat) * 1.6f).coerceIn(0f, 1f)
+                            if (glow > 0.01f) {
+                                Image(
+                                    skull, null,
+                                    ravenMod.heatMask(front - 0.09f, front + 0.05f, band = true, peak = front - 0.01f),
+                                    alpha = glow,
+                                    colorFilter = HotMetal,
+                                    filterQuality = FilterQuality.High,
+                                )
+                            }
                         }
                     }
 
@@ -422,6 +436,43 @@ private val BloodRed = androidx.compose.ui.graphics.ColorFilter.colorMatrix(
         ),
     ),
 )
+
+/** Brilho de metal incandescente (laranja) para a frente do calor. */
+private val HotMetal = androidx.compose.ui.graphics.ColorFilter.colorMatrix(
+    androidx.compose.ui.graphics.ColorMatrix(
+        floatArrayOf(
+            0.5f, 1.3f, 0.2f, 0f, 25f,
+            0.2f, 0.6f, 0.08f, 0f, 5f,
+            0.05f, 0.15f, 0.02f, 0f, 0f,
+            0f, 0f, 0f, 1f, 0f,
+        ),
+    ),
+)
+
+/**
+ * Máscara vertical. band = false: mostra do topo até a frente do calor.
+ * band = true: só uma faixa em volta da frente (a parte incandescente).
+ */
+private fun Modifier.heatMask(from: Float, to: Float, band: Boolean, peak: Float = (from + to) / 2): Modifier =
+    this
+        .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+        .drawWithContent {
+            drawContent()
+            // paradas sempre em ordem e dentro de 0..1
+            val raw = if (band) {
+                listOf(0f to Color.Transparent, from to Color.Transparent, peak to Color.Black, to to Color.Transparent, 1f to Color.Transparent)
+            } else {
+                listOf(0f to Color.Black, from to Color.Black, to to Color.Transparent, 1f to Color.Transparent)
+            }
+            var last = 0f
+            val stops = raw.map { (x, col) ->
+                val v = maxOf(last, x.coerceIn(0f, 1f))
+                last = v
+                v to col
+            }.toTypedArray()
+            val brush = Brush.verticalGradient(*stops)
+            drawRect(brush, blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+        }
 
 private val digitRes = intArrayOf(
     R.drawable.g_digit_0, R.drawable.g_digit_1, R.drawable.g_digit_2, R.drawable.g_digit_3, R.drawable.g_digit_4,
