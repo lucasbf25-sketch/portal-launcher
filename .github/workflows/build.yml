@@ -30,10 +30,10 @@ jobs:
           gradle-version: '8.7'
 
       - name: Compilar APK
-        run: gradle :app:assembleDebug --no-daemon --stacktrace
+        run: gradle :app:assembleRelease --no-daemon --stacktrace
 
       - name: Renomear APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk PortalLauncher.apk
+        run: cp app/build/outputs/apk/release/app-release.apk PortalLauncher.apk
 
       - name: Publicar na aba Releases (download direto pelo celular)
         uses: softprops/action-gh-release@v2

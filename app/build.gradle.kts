@@ -1,6 +1,15 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+}
+
+// Chave de assinatura: se existir app/keystore.properties (repositório privado), usa a chave nova;
+// senão, a antiga. A mesma chave sempre = atualizações instalam por cima.
+val ksProps = Properties().apply {
+    val f = file("keystore.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
 }
 
 android {
@@ -17,20 +26,34 @@ android {
         versionName = "1.0.$run"
     }
 
-    // Chave fixa: assim cada APK novo instala por cima do antigo, sem desinstalar.
     signingConfigs {
-        getByName("debug") {
-            storeFile = file("portal.keystore")
-            storePassword = "portal123"
-            keyAlias = "portal"
-            keyPassword = "portal123"
+        create("portal") {
+            if (ksProps.isNotEmpty()) {
+                storeFile = file(ksProps.getProperty("storeFile"))
+                storePassword = ksProps.getProperty("password")
+                keyAlias = ksProps.getProperty("alias")
+                keyPassword = ksProps.getProperty("password")
+            } else {
+                storeFile = file("portal.keystore")
+                storePassword = "portal123"
+                keyAlias = "portal"
+                keyPassword = "portal123"
+            }
         }
     }
 
     buildTypes {
+        // versão final: não permite depuração (ninguém lê os dados do app pelo cabo USB)
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("debug")
+            isDebuggable = false
+            signingConfig = signingConfigs.getByName("portal")
+            manifestPlaceholders["lockExported"] = "false"
+        }
+        // só para o teste automático no emulador
+        debug {
+            signingConfig = signingConfigs.getByName("portal")
+            manifestPlaceholders["lockExported"] = "true"
         }
     }
     compileOptions {
