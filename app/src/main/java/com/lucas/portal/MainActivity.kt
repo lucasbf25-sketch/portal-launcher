@@ -60,7 +60,7 @@ class MainActivity : ComponentActivity() {
 
     private var resumeTick by mutableIntStateOf(0)
     private var homeTick by mutableIntStateOf(0)
-    private var visible by mutableStateOf(false)
+    private var shown by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -71,20 +71,20 @@ class MainActivity : ComponentActivity() {
         val prefs = Prefs(this)
         setContent {
             CompositionLocalProvider(LocalGothic provides rememberGothicImages()) {
-                LauncherApp(prefs, resumeTick, homeTick, visible)
+                LauncherApp(prefs, resumeTick, homeTick, shown)
             }
         }
     }
 
     override fun onResume() {
         super.onResume()
-        visible = true
+        shown = true
         resumeTick++
     }
 
     override fun onPause() {
         super.onPause()
-        visible = false
+        shown = false
     }
 
     // Botão "home" com o Portal já aberto: volta para a primeira tela, limpa.
