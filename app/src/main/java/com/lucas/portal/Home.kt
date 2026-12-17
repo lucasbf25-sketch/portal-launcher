@@ -116,7 +116,7 @@ fun TopHud(now: LocalDateTime, weather: Weather?, cityLabel: String, onRefreshWe
                 )
             },
         ) {
-            StoneText(now.format(DateTimeFormatter.ofPattern("HH:mm")), size = 50.sp, spacing = (-1).sp)
+            StoneText(now.format(DateTimeFormatter.ofPattern("HH:mm")), size = 56.sp, spacing = (-1).sp)
             val d = now.format(DateTimeFormatter.ofPattern("EEE, d 'de' MMM", ptBR))
                 .replace(".", "")
                 .split(" ")
@@ -173,7 +173,7 @@ fun HomePage(
                 var total = 0f
                 detectVerticalDragGestures(
                     onDragStart = { total = 0f },
-                    onDragEnd = { if (total < -120f) openDrawer(false) },
+                    onDragEnd = { if (total < -70f) openDrawer(false) },
                 ) { _, dy -> total += dy }
             }
             .combinedClickable(
@@ -316,15 +316,14 @@ private fun TaskRow(task: Task, onToggle: () -> Unit, onDelete: () -> Unit) {
                 .padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // losango: vazio = pendente, vermelho = cumprida
+            // losango: contorno prata = pendente, vermelho cheio = cumprida
             Box(
                 Modifier
                     .padding(horizontal = 4.dp)
                     .size(14.dp)
                     .rotate(45f)
-                    .background(if (task.done) G.Red else Color.Transparent)
-                    .then(Modifier.background(Brush.linearGradient(listOf(Color(0x33FFFFFF), Color.Transparent))))
-                    .padding(1.5.dp)
+                    .background(if (task.done) G.Red else G.SilverDim)
+                    .padding(2.dp)
                     .background(if (task.done) G.Red else G.Ink),
             )
             Spacer(Modifier.width(14.dp))
@@ -739,7 +738,10 @@ fun SettingsDialog(
             )
 
             Spacer(Modifier.height(6.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.fillMaxWidth().clickable(noRipple, null) { onMono(!monoIcons) }.padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 GText("Ícones em tons de cinza", size = 17.sp, modifier = Modifier.weight(1f))
                 Switch(
                     checked = monoIcons,
@@ -771,7 +773,10 @@ fun SettingsDialog(
             }
 
             Spacer(Modifier.height(14.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.fillMaxWidth().clickable(noRipple, null) { onLock(!lockEnabled) }.padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 GText("Tela de bloqueio Portal", size = 17.sp, modifier = Modifier.weight(1f))
                 Switch(
                     checked = lockEnabled,

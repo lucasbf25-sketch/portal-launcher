@@ -17,9 +17,9 @@ adb shell appops set com.lucas.portal SYSTEM_ALERT_WINDOW allow
 adb shell cmd package set-home-activity com.lucas.portal/.MainActivity
 adb logcat -c
 adb shell input keyevent KEYCODE_HOME
-shot 01_home 10
+shot 01_home 18
 # gaveta (deslizar para cima)
-adb shell input swipe 540 1500 540 400 200
+adb shell input swipe 540 1450 540 500 350
 shot 02_gaveta
 adb shell input text "cal"
 P=$(where "Buscar aplicativo…"); [ -n "$P" ] && adb shell input tap $P && sleep 1 && adb shell input text "cal"
@@ -28,7 +28,7 @@ shot 03_busca
 adb shell input keyevent KEYCODE_BACK
 adb shell input keyevent KEYCODE_HOME
 sleep 2
-adb shell input swipe 540 1500 540 400 200
+adb shell input swipe 540 1450 540 500 350
 sleep 3
 P=$(where "Chrome"); [ -n "$P" ] && adb shell input swipe $P $P 900
 shot 04_menu_app 2
@@ -49,7 +49,7 @@ sleep 2
 # ajustes (segurar área vazia) e ligar a tela de bloqueio
 adb shell input swipe 540 1150 540 1150 1200
 shot 08_ajustes
-P=$(where "Tela de bloqueio Portal"); [ -n "$P" ] && set -- $P && adb shell input tap 900 $2
+P=$(where "Tela de bloqueio Portal"); [ -n "$P" ] && adb shell input tap $P
 sleep 2
 adb shell input keyevent KEYCODE_BACK
 adb shell input keyevent KEYCODE_HOME
