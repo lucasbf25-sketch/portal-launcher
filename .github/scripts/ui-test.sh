@@ -14,6 +14,7 @@ where() {
 adb install -r "$A"
 adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher || true
 adb shell appops set com.lucas.portal SYSTEM_ALERT_WINDOW allow
+adb shell pm grant com.lucas.portal android.permission.RECORD_AUDIO
 adb shell cmd package set-home-activity com.lucas.portal/.MainActivity
 adb logcat -c
 adb shell input keyevent KEYCODE_HOME
@@ -50,6 +51,8 @@ sleep 2
 adb shell input swipe 540 1150 540 1150 1200
 shot 08_ajustes
 P=$(where "Tela de bloqueio Portal"); [ -n "$P" ] && adb shell input tap $P
+sleep 1
+P=$(where "Fogo reage à música"); [ -n "$P" ] && adb shell input tap $P
 sleep 2
 adb shell input keyevent KEYCODE_BACK
 adb shell input keyevent KEYCODE_HOME
@@ -74,8 +77,11 @@ sleep 6
 shot 11_player 1
 adb shell input keyevent KEYCODE_HOME
 shot 12_fogo 4
+shot 13_fogo 1
+shot 14_fogo 1
 adb shell dumpsys audio | grep -iE "isMusicActive|player piid.*state:started" | head -5 > shots/audio.txt
 adb logcat -d > shots/logcat.txt
+grep PortalFx shots/logcat.txt | tail -20 > shots/energia.txt
 grep -E "FATAL EXCEPTION|AndroidRuntime|ANR in com.lucas" -A 25 shots/logcat.txt > shots/crashes.txt || echo "sem crashes" > shots/crashes.txt
 adb shell dumpsys activity activities | grep -E "topResumedActivity" > shots/atividade.txt
 exit 0

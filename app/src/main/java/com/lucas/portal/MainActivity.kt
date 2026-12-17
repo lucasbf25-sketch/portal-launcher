@@ -121,6 +121,15 @@ fun LauncherApp(prefs: Prefs, resumeTick: Int, homeTick: Int, visible: Boolean) 
     var musicAccess by remember { mutableStateOf(false) }
     var lockEnabled by remember { mutableStateOf(prefs.lockEnabled) }
     var effects by remember { mutableStateOf(prefs.effects) }
+    fun hasMic() = androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) ==
+        PackageManager.PERMISSION_GRANTED
+    var fireReactive by remember { mutableStateOf(prefs.fireReactive && hasMic()) }
+    val energy = remember { mutableFloatStateOf(-1f) }
+    val micAsk = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        fireReactive = ok
+        prefs.fireReactive = ok
+        if (!ok) Toast.makeText(context, "Sem a permissão, o fogo segue o ritmo normal", Toast.LENGTH_SHORT).show()
+    }
     var audioActive by remember { mutableStateOf(false) }
     val smoke = rememberSmoke()
 
@@ -250,7 +259,11 @@ fun LauncherApp(prefs: Prefs, resumeTick: Int, homeTick: Int, visible: Boolean) 
         Box(Modifier.fillMaxSize()) {
             GothicBackground(wallpaper, dim)
             Fog(smoke, if (playing) 0.32f else 0.2f)
-            Fire(on = playing)
+            Fire(
+                on = playing,
+                reactive = fireReactive && effects,
+                onEnergy = { energy.floatValue = it },
+            )
             Embers(heat = if (playing) 1f else 0f)
 
             // estandarte vermelho atrás da cruz da moldura
@@ -314,6 +327,8 @@ fun LauncherApp(prefs: Prefs, resumeTick: Int, homeTick: Int, visible: Boolean) 
                     BottomHud(
                         pager = pager,
                         music = music,
+                        playing = playing,
+                        energy = { if (fireReactive && effects && playing) energy.floatValue else -1f },
                         onPrev = { Music.previous(context) },
                         onPlay = { Music.playPause(context) },
                         onNext = { Music.next(context) },
@@ -349,6 +364,18 @@ fun LauncherApp(prefs: Prefs, resumeTick: Int, homeTick: Int, visible: Boolean) 
                     monoIcons = monoIcons,
                     cityLabel = cityLabel,
                     musicAccess = musicAccess,
+                    fireReactive = fireReactive,
+                    onFireReactive = { on ->
+                        if (!on) {
+                            fireReactive = false
+                            prefs.fireReactive = false
+                        } else if (hasMic()) {
+                            fireReactive = true
+                            prefs.fireReactive = true
+                        } else {
+                            micAsk.launch(android.Manifest.permission.RECORD_AUDIO)
+                        }
+                    },
                     effects = effects,
                     onEffects = {
                         effects = it

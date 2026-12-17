@@ -113,11 +113,14 @@ fun WeatherIcon(code: Int, isDay: Boolean, size: Dp = 46.dp) {
     }
 }
 
-/** Barrinhas vermelhas do equalizador (animam quando tem música tocando). */
+/**
+ * Barrinhas vermelhas do equalizador. Animam quando tem música tocando;
+ * com o fogo reagindo à música, seguem a intensidade real ([energy]).
+ */
 @Composable
-fun Equalizer(playing: Boolean, size: Dp = 30.dp) {
+fun Equalizer(playing: Boolean, size: Dp = 30.dp, energy: () -> Float = { -1f }) {
     val t = rememberInfiniteTransition(label = "eq")
-    val phase by t.animateFloat(
+    val phase = t.animateFloat(
         0f,
         (2 * PI).toFloat(),
         infiniteRepeatable(tween(1100, easing = LinearEasing), RepeatMode.Restart),
@@ -127,8 +130,14 @@ fun Equalizer(playing: Boolean, size: Dp = 30.dp) {
         val s = this.size.width
         val base = listOf(0.35f, 0.6f, 0.95f, 0.7f)
         val bw = s * 0.17f
+        val e = energy()
         base.forEachIndexed { i, h0 ->
-            val h = if (playing) (0.25f + 0.75f * ((sin(phase + i * 1.7f) + 1f) / 2f)) else h0
+            val wobble = (sin(phase.value + i * 1.7f) + 1f) / 2f
+            val h = when {
+                !playing -> h0
+                e >= 0f -> (0.15f + (e * (0.6f + 0.4f * h0)) + wobble * 0.15f).coerceIn(0.12f, 1f)
+                else -> 0.25f + 0.75f * wobble
+            }
             val top = s * (1f - h)
             drawRect(
                 Brush.verticalGradient(listOf(Color(0xFFE5232B), Color(0xFF8E0C12)), startY = top, endY = s),

@@ -189,7 +189,7 @@ private object FireSim {
     private fun fbm(x: Float, y: Float) =
         nz(x, y) * 0.5f + nz(x * 2.03f, y * 2.03f) * 0.25f + nz(x * 4.01f, y * 4.01f) * 0.125f + nz(x * 8.1f, y * 8.1f) * 0.0625f
 
-    fun render(out: IntArray, t: Float, lv: Float) {
+    fun render(out: IntArray, t: Float, lv: Float, boost: Float = 0f) {
         for (j in 0 until H) {
             val v = 1f - j / (H - 1f) // 0 = base, 1 = topo
             for (i in 0 until W) {
@@ -198,7 +198,8 @@ private object FireSim {
                 val warp = fbm(u * 3.5f + t * 0.15f, v * 1.4f - t * 0.8f) - 0.5f
                 val n = fbm(u * 7f + warp * 2.2f, v * 2.1f - t * 1.9f)
                 val src = 0.55f + 0.45f * nz(u * 5f + t * 0.35f, t * 0.2f) // focos mais fortes andando pela base
-                var heat = (1.0f - v * (1.75f - src * 0.75f)) * lv + (n - 0.5f) * 1.9f * lv
+                // boost: música alta e batidas deixam as chamas mais altas
+                var heat = (1.0f - v * (1.75f - src * 0.75f - boost * 0.55f)) * lv + (n - 0.5f) * 1.9f * lv
                 heat -= maxOf(0f, v - 0.6f) * 0.9f // pontas afinando
                 heat = heat.coerceIn(0f, 0.92f)
                 out[j * W + i] = palette[(heat * 255).toInt()]
@@ -209,7 +210,7 @@ private object FireSim {
 
 /** Labaredas subindo da parte de baixo da tela enquanto houver música tocando. */
 @Composable
-fun Fire(on: Boolean) {
+fun Fire(on: Boolean, reactive: Boolean = false, onEnergy: (Float) -> Unit = {}) {
     if (!LocalEffects.current) return
     val level by animateFloatAsState(if (on) 1f else 0f, tween(if (on) 1200 else 1800), label = "fire")
     if (level <= 0.01f) return
@@ -218,15 +219,32 @@ fun Fire(on: Boolean) {
     val image = remember { bmp.asImageBitmap() }
     val pixels = remember { IntArray(FireSim.W * FireSim.H) }
     val frame = remember { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) {
+    val energy = remember { MusicEnergy() }
+    val onEnergyNow = rememberUpdatedState(onEnergy)
+    androidx.compose.runtime.DisposableEffect(reactive) {
+        if (reactive) energy.start()
+        onDispose { energy.release() }
+    }
+    LaunchedEffect(reactive) {
         // anda junto com os quadros da tela: para sozinho quando o launcher não está visível
-        val start = withFrameNanos { it }
         var last = 0L
+        var t = 0f
+        var boost = 0f
         while (true) {
             withFrameNanos { now ->
+                if (last == 0L) last = now
                 if (now - last >= 33_000_000L) {
+                    val dt = (now - last) / 1_000_000_000f
                     last = now
-                    FireSim.render(pixels, (now - start) / 1_000_000_000f, levelNow.value)
+                    if (reactive) {
+                        val (vol, beat) = energy.sample()
+                        val target = (vol * 0.6f + beat * 0.9f).coerceIn(0f, 1.2f)
+                        boost = if (target > boost) boost + (target - boost) * 0.6f else boost * 0.88f + target * 0.12f
+                        onEnergyNow.value(boost)
+                        if (frame.intValue % 30 == 0) android.util.Log.d("PortalFx", "energia=%.2f".format(boost))
+                    }
+                    t += dt * (1f + boost * 0.9f) // batidas aceleram as chamas
+                    FireSim.render(pixels, t, levelNow.value * (if (reactive) 0.75f + boost * 0.35f else 1f), boost)
                     bmp.setPixels(pixels, 0, FireSim.W, 0, 0, FireSim.W, FireSim.H)
                     frame.intValue++
                 }

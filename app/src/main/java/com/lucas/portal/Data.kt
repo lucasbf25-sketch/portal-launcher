@@ -116,6 +116,10 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("fx", true)
         set(v) = sp.edit().putBoolean("fx", v).apply()
 
+    var fireReactive: Boolean
+        get() = sp.getBoolean("fire_react", false)
+        set(v) = sp.edit().putBoolean("fire_react", v).apply()
+
     var monoIcons: Boolean
         get() = sp.getBoolean("mono", false)
         set(v) = sp.edit().putBoolean("mono", v).apply()

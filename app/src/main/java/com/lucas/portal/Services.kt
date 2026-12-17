@@ -170,3 +170,67 @@ object WallpaperStore {
         file(ctx).delete()
     }
 }
+
+// =====================================================================
+// INTENSIDADE DA MÚSICA: lê o som que está saindo do celular (não grava nada)
+// =====================================================================
+
+/**
+ * Usa o Visualizer do Android na saída de áudio geral. Devolve volume e graves
+ * de 0 a 1. O Android exige a permissão de "microfone" para isso, mas nada é
+ * gravado: só se mede o som que já está tocando.
+ */
+class MusicEnergy {
+    private var viz: android.media.audiofx.Visualizer? = null
+    private var fft = ByteArray(0)
+    private var level = 0f
+    private var bass = 0f
+    private var bassAvg = 0.1f
+
+    fun start(): Boolean = runCatching {
+        val v = android.media.audiofx.Visualizer(0)
+        v.enabled = false
+        v.captureSize = android.media.audiofx.Visualizer.getCaptureSizeRange()[0].coerceAtLeast(128)
+        v.scalingMode = android.media.audiofx.Visualizer.SCALING_MODE_NORMALIZED
+        v.measurementMode = android.media.audiofx.Visualizer.MEASUREMENT_MODE_PEAK_RMS
+        v.enabled = true
+        fft = ByteArray(v.captureSize)
+        viz = v
+        true
+    }.getOrElse {
+        release()
+        false
+    }
+
+    /** volume (0..1) e batida de grave (0..1, pula nas pancadas). */
+    fun sample(): Pair<Float, Float> {
+        val v = viz ?: return 0f to 0f
+        runCatching {
+            val m = android.media.audiofx.Visualizer.MeasurementPeakRms()
+            v.getMeasurementPeakRms(m)
+            // mRms em milibéis: -9600 (silêncio) .. 0 (máximo)
+            val raw = ((m.mRms + 5000) / 5000f).coerceIn(0f, 1f)
+            level = if (raw > level) raw else level * 0.9f + raw * 0.1f
+
+            v.getFft(fft)
+            var e = 0f
+            for (k in 1..4) {
+                val re = fft[2 * k].toFloat()
+                val im = fft[2 * k + 1].toFloat()
+                e += kotlin.math.sqrt(re * re + im * im)
+            }
+            e /= 4f * 128f
+            // batida = grave acima da média recente
+            bassAvg = bassAvg * 0.95f + e * 0.05f
+            val hit = ((e - bassAvg * 1.15f) / (bassAvg + 0.05f)).coerceIn(0f, 1f)
+            bass = if (hit > bass) hit else bass * 0.82f
+        }
+        return level to bass
+    }
+
+    fun release() {
+        runCatching { viz?.enabled = false }
+        runCatching { viz?.release() }
+        viz = null
+    }
+}

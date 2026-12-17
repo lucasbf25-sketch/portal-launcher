@@ -350,7 +350,7 @@ private fun TaskRow(task: Task, onToggle: () -> Unit, onDelete: () -> Unit) {
 // =====================================================================
 
 @Composable
-fun BottomHud(pager: PagerState, music: MusicInfo?, onPrev: () -> Unit, onPlay: () -> Unit, onNext: () -> Unit, onTapTitle: () -> Unit) {
+fun BottomHud(pager: PagerState, music: MusicInfo?, playing: Boolean, energy: () -> Float, onPrev: () -> Unit, onPlay: () -> Unit, onNext: () -> Unit, onTapTitle: () -> Unit) {
     val g = LocalGothic.current
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -374,19 +374,19 @@ fun BottomHud(pager: PagerState, music: MusicInfo?, onPrev: () -> Unit, onPlay: 
                 .padding(horizontal = 18.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Equalizer(playing = music?.playing == true, size = 24.dp)
+            Equalizer(playing = playing, size = 24.dp, energy = energy)
             Spacer(Modifier.width(14.dp))
             Column(
                 Modifier
                     .weight(1f)
                     .clickable(noRipple, null) { onTapTitle() },
             ) {
-                GText(music?.title ?: "Nenhuma música", size = 17.sp)
+                GText(music?.title ?: if (playing) "Tocando agora" else "Nenhuma música", size = 17.sp)
                 music?.artist?.let { GText(it, size = 12.sp, color = G.SilverDim) }
             }
             PlayerButton(-1, false, 22.dp, onPrev)
             Spacer(Modifier.width(10.dp))
-            PlayerButton(0, music?.playing == true, 26.dp, onPlay)
+            PlayerButton(0, playing, 26.dp, onPlay)
             Spacer(Modifier.width(10.dp))
             PlayerButton(1, false, 22.dp, onNext)
         }
@@ -702,6 +702,8 @@ fun SettingsDialog(
     musicAccess: Boolean,
     effects: Boolean,
     onEffects: (Boolean) -> Unit,
+    fireReactive: Boolean,
+    onFireReactive: (Boolean) -> Unit,
     lockEnabled: Boolean,
     onLock: (Boolean) -> Unit,
     onPickWallpaper: () -> Unit,
@@ -775,6 +777,25 @@ fun SettingsDialog(
                     ),
                 )
             }
+
+            Row(
+                Modifier.fillMaxWidth().clickable(noRipple, null) { onFireReactive(!fireReactive) }.padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                GText("Fogo reage à música", size = 17.sp, modifier = Modifier.weight(1f))
+                Switch(
+                    checked = fireReactive,
+                    onCheckedChange = onFireReactive,
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = G.Silver,
+                        checkedTrackColor = G.Red,
+                        uncheckedThumbColor = G.SilverDim,
+                        uncheckedTrackColor = Color(0xFF1C1A1A),
+                        uncheckedBorderColor = G.SilverDark,
+                    ),
+                )
+            }
+            Label("O Android chama de permissão de microfone, mas o Portal só mede o som que já está tocando. Nada é gravado.")
 
             Spacer(Modifier.height(14.dp))
             Label("Cidade do clima")
