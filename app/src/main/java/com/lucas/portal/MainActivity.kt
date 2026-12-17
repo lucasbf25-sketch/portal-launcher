@@ -119,6 +119,7 @@ fun LauncherApp(prefs: Prefs, resumeTick: Int, homeTick: Int, visible: Boolean) 
     var weather by remember { mutableStateOf(prefs.cachedWeather) }
     var music by remember { mutableStateOf<MusicInfo?>(null) }
     var musicAccess by remember { mutableStateOf(false) }
+    var lockEnabled by remember { mutableStateOf(prefs.lockEnabled) }
 
     var drawerOpen by remember { mutableStateOf(false) }
     var focusSearch by remember { mutableStateOf(false) }
@@ -145,6 +146,7 @@ fun LauncherApp(prefs: Prefs, resumeTick: Int, homeTick: Int, visible: Boolean) 
 
     // ---------- apps (recarrega ao voltar para a tela) ----------
     LaunchedEffect(resumeTick) {
+        LockControl.sync(context, prefs)
         apps = AppRepository.load(context)
         isDefault = isDefaultLauncher(context)
         musicAccess = Music.hasAccess(context)
@@ -336,6 +338,16 @@ fun LauncherApp(prefs: Prefs, resumeTick: Int, homeTick: Int, visible: Boolean) 
                     monoIcons = monoIcons,
                     cityLabel = cityLabel,
                     musicAccess = musicAccess,
+                    lockEnabled = lockEnabled,
+                    onLock = { on ->
+                        lockEnabled = on
+                        prefs.lockEnabled = on
+                        if (on && !LockControl.canShowOverApps(context)) {
+                            Toast.makeText(context, "Ative \"Sobrepor a outros apps\" para o Portal e volte", Toast.LENGTH_LONG).show()
+                            LockControl.openOverlayPermission(context)
+                        }
+                        LockControl.sync(context, prefs)
+                    },
                     onPickWallpaper = {
                         picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                     },

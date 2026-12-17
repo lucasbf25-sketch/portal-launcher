@@ -108,6 +108,10 @@ class Prefs(context: Context) {
         get() = sp.getFloat("dim", 0.55f)
         set(v) = sp.edit().putFloat("dim", v).apply()
 
+    var lockEnabled: Boolean
+        get() = sp.getBoolean("lock", false)
+        set(v) = sp.edit().putBoolean("lock", v).apply()
+
     var monoIcons: Boolean
         get() = sp.getBoolean("mono", false)
         set(v) = sp.edit().putBoolean("mono", v).apply()

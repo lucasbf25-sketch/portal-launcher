@@ -702,6 +702,8 @@ fun SettingsDialog(
     monoIcons: Boolean,
     cityLabel: String,
     musicAccess: Boolean,
+    lockEnabled: Boolean,
+    onLock: (Boolean) -> Unit,
     onPickWallpaper: () -> Unit,
     onClearWallpaper: () -> Unit,
     onDim: (Float) -> Unit,
@@ -768,6 +770,24 @@ fun SettingsDialog(
                 }
                 GothicButton("OK", Modifier.width(64.dp), red = true) { onCity(city.trim()) }
             }
+
+            Spacer(Modifier.height(14.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                GText("Tela de bloqueio Portal", size = 17.sp, modifier = Modifier.weight(1f))
+                Switch(
+                    checked = lockEnabled,
+                    onCheckedChange = onLock,
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = G.Silver,
+                        checkedTrackColor = G.Red,
+                        uncheckedThumbColor = G.SilverDim,
+                        uncheckedTrackColor = Color(0xFF1C1A1A),
+                        uncheckedBorderColor = G.SilverDark,
+                    ),
+                )
+            }
+            Label("Aparece ao ligar a tela; sua senha do Android continua valendo depois.")
+            GothicButton("Ver a tela de bloqueio", Modifier.fillMaxWidth()) { LockControl.show(context) }
 
             Spacer(Modifier.height(14.dp))
             Label(if (musicAccess) "Player: mostrando a música tocando" else "Player: para mostrar o nome da música, libere o acesso")
