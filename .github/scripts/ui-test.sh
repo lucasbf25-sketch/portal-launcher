@@ -17,7 +17,7 @@ adb shell appops set com.lucas.portal SYSTEM_ALERT_WINDOW allow
 adb shell cmd package set-home-activity com.lucas.portal/.MainActivity
 adb logcat -c
 adb shell input keyevent KEYCODE_HOME
-shot 01_home 18
+shot 01_home 25
 # gaveta (deslizar para cima)
 adb shell input swipe 540 1450 540 500 350
 shot 02_gaveta
