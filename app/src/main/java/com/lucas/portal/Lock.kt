@@ -353,11 +353,22 @@ fun LockScreen(prefs: Prefs, onUnlock: () -> Unit, onPhone: () -> Unit, onCamera
 
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                         HeartGlow()
-                        Image(
-                            skull, null,
-                            Modifier.fillMaxWidth(0.96f).aspectRatio(skull.width / skull.height.toFloat()),
-                            filterQuality = FilterQuality.High,
+                        val ravenMod = Modifier.fillMaxWidth(0.96f).aspectRatio(skull.width / skull.height.toFloat())
+                        Image(skull, null, ravenMod, filterQuality = FilterQuality.High)
+                        // com música, o corvo vai avermelhando devagar (20 s); quando ela para, volta em 4 s
+                        val red by androidx.compose.animation.core.animateFloatAsState(
+                            if (playing && LocalEffects.current) 1f else 0f,
+                            tween(if (playing) 20000 else 4000, easing = LinearEasing),
+                            label = "corvo",
                         )
+                        if (red > 0.005f) {
+                            Image(
+                                skull, null, ravenMod,
+                                alpha = red,
+                                colorFilter = BloodRed,
+                                filterQuality = FilterQuality.High,
+                            )
+                        }
                     }
 
                     MusicBar(
@@ -399,6 +410,18 @@ fun LockScreen(prefs: Prefs, onUnlock: () -> Unit, onPhone: () -> Unit, onCamera
         }
     }
 }
+
+/** Leva o corvo para vermelho-sangue: sombras quase pretas, brilhos em carmim. */
+private val BloodRed = androidx.compose.ui.graphics.ColorFilter.colorMatrix(
+    androidx.compose.ui.graphics.ColorMatrix(
+        floatArrayOf(
+            0.36f, 1.08f, 0.12f, 0f, 5f,
+            0.03f, 0.08f, 0.01f, 0f, 0f,
+            0.03f, 0.08f, 0.01f, 0f, 0f,
+            0f, 0f, 0f, 1f, 0f,
+        ),
+    ),
+)
 
 private val digitRes = intArrayOf(
     R.drawable.g_digit_0, R.drawable.g_digit_1, R.drawable.g_digit_2, R.drawable.g_digit_3, R.drawable.g_digit_4,
