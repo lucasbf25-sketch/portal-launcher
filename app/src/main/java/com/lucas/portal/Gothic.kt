@@ -20,6 +20,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -376,6 +378,16 @@ fun StoneText(text: String, size: TextUnit, modifier: Modifier = Modifier, famil
     val g = LocalGothic.current
     val brush = remember(g.texStone) { ShaderBrush(ImageShader(g.texStone, TileMode.Repeated, TileMode.Repeated)) }
     val base = TextStyle(fontSize = size, fontFamily = family, fontWeight = FontWeight.Bold, letterSpacing = spacing)
+    val fx = LocalEffects.current
+    val glint = if (fx) {
+        androidx.compose.animation.core.rememberInfiniteTransition(label = "glint").animateFloat(
+            0f, 1f,
+            androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(7000, easing = androidx.compose.animation.core.LinearEasing)),
+            label = "g",
+        )
+    } else {
+        null
+    }
     Box(modifier) {
         // sombra
         Text(
@@ -383,22 +395,27 @@ fun StoneText(text: String, size: TextUnit, modifier: Modifier = Modifier, famil
             maxLines = 1,
             style = base.copy(color = Color(0x99000000), shadow = Shadow(Color.Black, Offset(0f, 6f), 12f)),
         )
-        // pedra
-        Text(text = text, maxLines = 1, style = base.copy(brush = brush))
-        // brilho que passa de vez em quando
-        if (LocalEffects.current) {
-            val p by androidx.compose.animation.core.rememberInfiniteTransition(label = "glint").animateFloat(
-                0f, 1f,
-                androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(7000, easing = androidx.compose.animation.core.LinearEasing)),
-                label = "g",
-            )
-            val x = -400f + p * 2400f
-            val glint = Brush.linearGradient(
-                listOf(Color.Transparent, Color(0x99FFF6E6), Color.Transparent),
-                start = Offset(x, 0f),
-                end = Offset(x + 110f, 160f),
-            )
-            Text(text = text, maxLines = 1, style = base.copy(brush = glint))
-        }
+        // pedra + brilho que passa por cima só das letras (lido no desenho: não recompõe)
+        Text(
+            text = text,
+            maxLines = 1,
+            style = base.copy(brush = brush),
+            modifier = if (glint == null) Modifier else Modifier
+                .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    drawContent()
+                    val x = -0.4f * this.size.width + glint.value * this.size.width * 3f
+                    if (x < this.size.width * 1.3f) {
+                        drawRect(
+                            Brush.linearGradient(
+                                listOf(Color.Transparent, Color(0x99FFF6E6), Color.Transparent),
+                                start = Offset(x, 0f),
+                                end = Offset(x + this.size.height * 0.7f, this.size.height),
+                            ),
+                            blendMode = androidx.compose.ui.graphics.BlendMode.SrcAtop,
+                        )
+                    }
+                },
+        )
     }
 }
