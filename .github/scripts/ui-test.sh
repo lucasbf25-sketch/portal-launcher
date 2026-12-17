@@ -3,7 +3,7 @@
 set -x
 mkdir -p shots
 A=app/build/outputs/apk/debug/app-debug.apk
-shot() { sleep "${2:-3}"; adb exec-out screencap -p > "shots/$1.png"; }
+shot() { sleep "${2:-3}"; timeout 20 adb exec-out screencap -p > "shots/$1.png"; }
 # acha um texto na tela e devolve o centro "x y"
 where() {
   adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
@@ -17,6 +17,7 @@ adb shell appops set com.lucas.portal SYSTEM_ALERT_WINDOW allow
 adb shell pm grant com.lucas.portal android.permission.RECORD_AUDIO
 adb shell cmd package set-home-activity com.lucas.portal/.MainActivity
 adb logcat -c
+(adb logcat -v time > shots/logcat_live.txt 2>&1 &)
 adb shell input keyevent KEYCODE_HOME
 shot 01_home 25
 # gaveta (deslizar para cima)
@@ -86,9 +87,9 @@ sleep 4
 adb shell am start -a android.intent.action.VIEW -d file:///sdcard/Music/tom.wav -t audio/wav
 shot 14_corvo_8s 8
 shot 15_corvo_22s 14
-adb shell dumpsys audio | grep -iE "isMusicActive|player piid.*state:started" | head -5 > shots/audio.txt
-adb logcat -d > shots/logcat.txt
+timeout 20 adb shell dumpsys audio | grep -iE "isMusicActive|player piid.*state:started" | head -5 > shots/audio.txt
+timeout 30 adb logcat -d > shots/logcat.txt || cp shots/logcat_live.txt shots/logcat.txt
 grep PortalFx shots/logcat.txt | tail -20 > shots/energia.txt
-grep -E "FATAL EXCEPTION|AndroidRuntime|ANR in com.lucas" -A 25 shots/logcat.txt > shots/crashes.txt || echo "sem crashes" > shots/crashes.txt
-adb shell dumpsys activity activities | grep -E "topResumedActivity" > shots/atividade.txt
+grep -E "FATAL EXCEPTION|AndroidRuntime|ANR in com.lucas|lowmemorykiller|Out of memory" -A 25 shots/logcat.txt > shots/crashes.txt || echo "sem crashes" > shots/crashes.txt
+timeout 20 adb shell dumpsys activity activities | grep -E "topResumedActivity" > shots/atividade.txt
 exit 0
